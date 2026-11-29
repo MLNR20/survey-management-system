@@ -1,12 +1,14 @@
 import type { NewRefreshToken, RefreshToken } from "../../domain/entities/user.js";
 import type { RefreshTokenRepository } from "../../domain/repositories/refresh-token-repository.js";
 import type { PrismaClient } from "../../../generated/prisma/client.js";
+import { PrismaCreateRepository } from "./prisma-crud-repository.js";
 
-export class PrismaRefreshTokenRepository implements RefreshTokenRepository {
-  constructor(private readonly db: PrismaClient) {}
-
-  create(data: NewRefreshToken): Promise<RefreshToken> {
-    return this.db.refreshToken.create({ data });
+export class PrismaRefreshTokenRepository
+  extends PrismaCreateRepository<RefreshToken, NewRefreshToken>
+  implements RefreshTokenRepository
+{
+  constructor(private readonly db: PrismaClient) {
+    super(db.refreshToken);
   }
 
   findByHash(tokenHash: string): Promise<RefreshToken | null> {

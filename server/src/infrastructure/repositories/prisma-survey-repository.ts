@@ -1,44 +1,28 @@
 import type { NewSurvey, Survey, SurveySummary, UpdateSurvey } from "../../domain/entities/survey.js";
 import type { SurveyRepository } from "../../domain/repositories/survey-repository.js";
 import type { PrismaClient } from "../../../generated/prisma/client.js";
+import { PrismaCrudRepository, type PrismaCrudDelegate } from "./prisma-crud-repository.js";
 
-export class PrismaSurveyRepository implements SurveyRepository {
-  constructor(private readonly db: PrismaClient) {}
+const withCounts = { _count: { select: { questions: true, responses: true } } } as const;
+const withQuestions = { questions: { orderBy: { position: "asc" } } } as const;
 
-  async findAll(): Promise<SurveySummary[]> {
-    const rows = await this.db.survey.findMany({
-      orderBy: { createdAt: "desc" },
-      include: { _count: { select: { questions: true, responses: true } } },
-    });
-    return rows.map(({ _count, ...survey }) => ({
-      ...survey,
-      questionCount: _count.questions,
-      responseCount: _count.responses,
-    }));
-  }
+const toSummary = <T extends { _count: { questions: number; responses: number } }>({
+  _count,
+  ...survey
+}: T) => ({ ...survey, questionCount: _count.questions, responseCount: _count.responses });
 
-  async update(id: number, data: UpdateSurvey): Promise<SurveySummary> {
-    const { _count, ...survey } = await this.db.survey.update({
-      where: { id },
-      data,
-      include: { _count: { select: { questions: true, responses: true } } },
-    });
-    return { ...survey, questionCount: _count.questions, responseCount: _count.responses };
-  }
-
-  async delete(id: number): Promise<void> {
-    await this.db.survey.delete({ where: { id } });
-  }
-
-  findById(id: number): Promise<Survey | null> {
-    return this.db.survey.findUnique({
-      where: { id },
-      include: { questions: { orderBy: { position: "asc" } } },
-    });
-  }
-
-  create(data: NewSurvey): Promise<Survey> {
-    return this.db.survey.create({
+/** Adapts `db.survey` to the generic contract, loading the relations each operation returns. */
+const surveyDelegate = (
+  db: PrismaClient,
+): PrismaCrudDelegate<Survey, NewSurvey, UpdateSurvey, SurveySummary> => ({
+  // Surveys are listed newest first, so the generic id ordering is deliberately ignored.
+  findMany: async () => {
+    const rows = await db.survey.findMany({ orderBy: { createdAt: "desc" }, include: withCounts });
+    return rows.map(toSummary);
+  },
+  findUnique: ({ where }) => db.survey.findUnique({ where, include: withQuestions }),
+  create: ({ data }) =>
+    db.survey.create({
       data: {
         title: data.title,
         description: data.description,
@@ -47,7 +31,18 @@ export class PrismaSurveyRepository implements SurveyRepository {
           create: data.questions.map((q, position) => ({ ...q, position })),
         },
       },
-      include: { questions: { orderBy: { position: "asc" } } },
-    });
+      include: withQuestions,
+    }),
+  update: async ({ where, data }) =>
+    toSummary(await db.survey.update({ where, data, include: withCounts })),
+  delete: ({ where }) => db.survey.delete({ where }),
+});
+
+export class PrismaSurveyRepository
+  extends PrismaCrudRepository<Survey, NewSurvey, UpdateSurvey, SurveySummary>
+  implements SurveyRepository
+{
+  constructor(db: PrismaClient) {
+    super(surveyDelegate(db));
   }
 }

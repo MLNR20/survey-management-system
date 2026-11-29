@@ -1,7 +1,7 @@
 import type { NewRefreshToken, RefreshToken } from "../entities/user.js";
+import type { CreateRepository } from "./crud-repository.js";
 
-export interface RefreshTokenRepository {
-  create(data: NewRefreshToken): Promise<RefreshToken>;
+export interface RefreshTokenRepository extends CreateRepository<RefreshToken, NewRefreshToken> {
   findByHash(tokenHash: string): Promise<RefreshToken | null>;
   /**
    * Atomically revokes a token that is still active.
