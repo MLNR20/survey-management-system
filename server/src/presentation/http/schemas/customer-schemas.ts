@@ -1,14 +1,17 @@
 import { z } from "zod";
+import { personNameValidator } from "../../../domain/validation/string-validator.js";
 
-// Letters only (any language), 2-255 characters.
-const personName = (label: string) =>
-  z
+/** Trims the input, then reports the validation chain's first failure as a zod issue. */
+const personName = (label: string) => {
+  const validator = personNameValidator(label);
+  return z
     .string()
     .trim()
-    .min(1, `${label} is required`)
-    .regex(/^\p{L}+$/u, `${label} can only contain letters`)
-    .min(2, `${label} must be at least 2 letters`)
-    .max(255, `${label} must be at most 255 letters`);
+    .superRefine((value, ctx) => {
+      const message = validator.validate(value);
+      if (message) ctx.addIssue({ code: "custom", message });
+    });
+};
 
 export const customerBodySchema = z.object({
   firstName: personName("First name"),

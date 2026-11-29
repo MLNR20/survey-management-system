@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { personName, stateCode, zipCode } from '../../lib/validation.ts'
+import { alphabeticName, stateCode, zipCode } from '../../lib/validation.ts'
 
 export const customerSchema = z.object({
-  firstName: personName('First name'),
-  lastName: personName('Last name'),
+  firstName: alphabeticName('First name'),
+  lastName: alphabeticName('Last name'),
   zipCode,
   state: stateCode,
 })

@@ -6,6 +6,7 @@ import { idParamSchema } from "../schemas/common-schemas.js";
 /** Contract consumed by the generic router. */
 export interface CrudHandlers {
   list(req: Request, res: Response): Promise<void>;
+  get(req: Request, res: Response): Promise<void>;
   create(req: Request, res: Response): Promise<void>;
   update(req: Request, res: Response): Promise<void>;
   remove(req: Request, res: Response): Promise<void>;
@@ -20,6 +21,11 @@ export class CrudController<TEntity extends { id: number }, TInput> implements C
 
   list = async (_req: Request, res: Response) => {
     res.json(await this.service.list());
+  };
+
+  get = async (req: Request, res: Response) => {
+    const { id } = idParamSchema.parse(req.params);
+    res.json(await this.service.get(id));
   };
 
   create = async (req: Request, res: Response) => {

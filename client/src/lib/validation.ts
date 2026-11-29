@@ -22,15 +22,22 @@ export function validate<T>(schema: ZodType<T>, values: unknown): ValidationResu
 
 /* ---------- Reusable field rules ---------- */
 
-/** Letters only (any language, accents allowed), 2-255 characters. */
-export const personName = (label: string) =>
+const nameRule = (label: string, pattern: RegExp, patternMessage: string) =>
   z
     .string()
     .trim()
     .min(1, `${label} is required`)
-    .regex(/^\p{L}+$/u, `${label} can only contain letters`)
+    .regex(pattern, `${label} ${patternMessage}`)
     .min(2, `${label} must be at least 2 letters`)
     .max(255, `${label} must be at most 255 letters`)
+
+/** Letters only (any language, accents allowed), 2-255 characters. */
+export const personName = (label: string) =>
+  nameRule(label, /^\p{L}+$/u, 'can only contain letters')
+
+/** A-Z only, 2-255 characters. Mirrors the server's customer name validation chain. */
+export const alphabeticName = (label: string) =>
+  nameRule(label, /^[A-Za-z]+$/, 'can only contain letters (A-Z)')
 
 /**
  * A properly formed address: one @, a dotted domain with a 2+ letter TLD,
