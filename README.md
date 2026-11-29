@@ -1,0 +1,44 @@
+# Survey Management System
+
+PERN stack: PostgreSQL, Express, React, Node.js, with Prisma as the ORM.
+
+- `client/` — React + TypeScript (Vite), dev server on http://localhost:5173, proxies `/api` to the server
+- `server/` — Express + TypeScript, Prisma 7 (`@prisma/adapter-pg`), API on http://localhost:4000
+
+## Server architecture
+
+Dependencies point inward: `presentation → application → domain`, and `infrastructure` implements domain interfaces.
+
+```
+server/src/
+  domain/          entities, repository interfaces (ports), domain errors — no framework imports
+  application/     use cases (one class per action), depend only on domain
+  infrastructure/  Prisma client, repository implementations, env config
+  presentation/    Express app, routes, controllers, zod request schemas, error handler
+  container.ts     composition root: wires implementations into use cases and controllers
+  index.ts         entry point
+```
+
+To add a feature: define the entity and repository port in `domain/`, write use cases in `application/`, implement the port in `infrastructure/repositories/`, then add a controller and routes in `presentation/http/` and wire it in `container.ts`.
+
+## Setup
+
+1. Have a PostgreSQL database available and set `DATABASE_URL` in `server/.env` (see `server/.env.example`).
+2. Install and migrate:
+
+   ```powershell
+   cd server
+   npm install
+   npx prisma migrate dev --name init
+   cd ../client
+   npm install
+   ```
+
+3. Run both (separate terminals):
+
+   ```powershell
+   cd server; npm run dev
+   cd client; npm run dev
+   ```
+
+The home page shows the API/database health from `GET /api/health`.

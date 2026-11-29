@@ -1,0 +1,113 @@
+// Prisma schema for the Survey Management System
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum QuestionCategory {
+  LIKERT_SCALE // ordinal answer from 1 (lowest) to 5 (highest)
+  YES_NO
+  DESCRIPTION // free-text answer
+}
+
+// Prisma has no model inheritance, so every entity repeats the BaseEntity
+// fields (createdAt, updatedAt, isActive). The TS counterpart lives in
+// src/domain/entities/base-entity.ts.
+
+model User {
+  id            Int            @id @default(autoincrement())
+  firstName     String
+  lastName      String
+  email         String         @unique
+  password      String // bcrypt/argon2 hash, never plain text
+  refreshTokens RefreshToken[]
+
+  // BaseEntity
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  isActive  Boolean  @default(true)
+}
+
+model RefreshToken {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique // store a SHA-256 hash of the token, never the raw value
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String? // hash of the token that replaced this one (rotation)
+  userAgent  String?
+  ipAddress  String?
+
+  // BaseEntity
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  isActive  Boolean  @default(true)
+
+  @@index([userId])
+}
+
+model Customer {
+  id        Int    @id @default(autoincrement())
+  firstName String
+  lastName  String
+  zipCode   String
+  state     String
+
+  // BaseEntity
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  isActive  Boolean  @default(true)
+}
+
+model Survey {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  questions   Question[]
+  responses   Response[]
+}
+
+model Question {
+  id       Int              @id @default(autoincrement())
+  surveyId Int
+  survey   Survey           @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  title    String
+  category QuestionCategory
+  required Boolean          @default(false)
+  position Int              @default(0)
+  answers  Answer[]
+
+  @@index([surveyId])
+}
+
+model Response {
+  id          Int      @id @default(autoincrement())
+  surveyId    Int
+  survey      Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  submittedAt DateTime @default(now())
+  answers     Answer[]
+
+  @@index([surveyId])
+}
+
+model Answer {
+  id         Int      @id @default(autoincrement())
+  responseId Int
+  response   Response @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  questionId Int
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  value      String
+
+  @@index([responseId])
+  @@index([questionId])
+}

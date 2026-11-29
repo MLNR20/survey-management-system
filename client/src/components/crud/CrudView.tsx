@@ -1,0 +1,167 @@
+import { useMemo, useState } from 'react'
+import type { RowData } from '@tanstack/react-table'
+import type { ZodType } from 'zod'
+import { useCrud } from '../../hooks/useCrud.ts'
+import { getErrorMessage, type Entity, type Resource } from '../../lib/resource.ts'
+import { DataTable, type DataTableColumn } from './DataTable.tsx'
+import { EntityForm, type FieldConfig } from './EntityForm.tsx'
+import { Modal } from './Modal.tsx'
+
+interface CrudViewProps<T extends Entity & RowData, TInput extends object> {
+  /** Page heading, e.g. "Customers". */
+  title: string
+  /** Singular name used in buttons and dialogs, e.g. "customer". */
+  noun: string
+  resource: Resource<T, TInput>
+  columns: DataTableColumn<T>[]
+  fields: FieldConfig<TInput>[]
+  schema: ZodType<TInput>
+  /** Starting values for the "Add" form, e.g. `{ isActive: true }`. */
+  createDefaults?: Partial<TInput>
+}
+
+type Mode =
+  | { kind: 'closed' }
+  | { kind: 'create' }
+  | { kind: 'edit'; item: Entity }
+  | { kind: 'delete'; item: Entity }
+
+/**
+ * List + create + edit + delete for one resource. Pass a resource client,
+ * table columns, form fields and a zod schema; everything else is wired here.
+ */
+export function CrudView<T extends Entity & RowData, TInput extends object>({
+  title,
+  noun,
+  resource,
+  columns,
+  fields,
+  schema,
+  createDefaults,
+}: CrudViewProps<T, TInput>) {
+  const { items, loading, error, reload, create, update, remove } = useCrud(resource)
+  const [mode, setMode] = useState<Mode>({ kind: 'closed' })
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const close = () => {
+    setMode({ kind: 'closed' })
+    setDeleteError(null)
+  }
+
+  const editing = mode.kind === 'edit' ? (items.find((i) => i.id === mode.item.id) ?? null) : null
+
+  const handlers = useMemo(
+    () => ({
+      onEdit: (row: T) => setMode({ kind: 'edit', item: row }),
+      onDelete: (row: T) => setMode({ kind: 'delete', item: row }),
+    }),
+    [],
+  )
+
+  const confirmDelete = async () => {
+    if (mode.kind !== 'delete') return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await remove(mode.item.id)
+      close()
+    } catch (e) {
+      setDeleteError(getErrorMessage(e))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h1 className="text-2xl font-semibold">{title}</h1>
+
+      {error && (
+        <div role="alert" className="flex items-center justify-between rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">
+          <span>{error}</span>
+          <button type="button" onClick={reload} className="font-medium underline">
+            Retry
+          </button>
+        </div>
+      )}
+
+      <DataTable
+        data={items}
+        columns={columns}
+        loading={loading}
+        emptyMessage={`No ${noun}s yet.`}
+        searchPlaceholder={`Search ${noun}s…`}
+        onEdit={handlers.onEdit}
+        onDelete={handlers.onDelete}
+        toolbar={
+          <button
+            type="button"
+            onClick={() => setMode({ kind: 'create' })}
+            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            Add {noun}
+          </button>
+        }
+      />
+
+      <Modal open={mode.kind === 'create'} title={`Add ${noun}`} onClose={close}>
+        <EntityForm
+          fields={fields}
+          schema={schema}
+          initialValues={createDefaults}
+          submitLabel="Create"
+          onCancel={close}
+          onSubmit={async (values) => {
+            await create(values)
+            close()
+          }}
+        />
+      </Modal>
+
+      <Modal open={mode.kind === 'edit'} title={`Edit ${noun}`} onClose={close}>
+        {editing && (
+          <EntityForm
+            key={editing.id}
+            fields={fields}
+            schema={schema}
+            initialValues={editing as unknown as Partial<TInput>}
+            submitLabel="Save changes"
+            onCancel={close}
+            onSubmit={async (values) => {
+              await update(editing.id, values)
+              close()
+            }}
+          />
+        )}
+      </Modal>
+
+      <Modal open={mode.kind === 'delete'} title={`Delete ${noun}?`} onClose={close}>
+        <p className="mb-4 text-sm">This can't be undone.</p>
+        {deleteError && (
+          <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            {deleteError}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={close}
+            disabled={deleting}
+            className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void confirmDelete()}
+            disabled={deleting}
+            className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+          >
+            {deleting ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
+      </Modal>
+    </section>
+  )
+}
