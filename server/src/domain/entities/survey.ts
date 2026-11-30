@@ -1,11 +1,20 @@
-/** LIKERT_SCALE = ordinal 1-5, YES_NO = boolean answer, DESCRIPTION = free-text answer. */
-export type QuestionCategory = "LIKERT_SCALE" | "YES_NO" | "DESCRIPTION";
+/**
+ * LIKERT_SCALE = ordinal 1-5, YES_NO = boolean answer, DESCRIPTION = free-text answer,
+ * MULTIPLE_CHOICE = one of the question's own choices.
+ */
+export type QuestionCategory = "LIKERT_SCALE" | "YES_NO" | "DESCRIPTION" | "MULTIPLE_CHOICE";
+
+/** How many choices a MULTIPLE_CHOICE question may offer. */
+export const MIN_CHOICES = 2;
+export const MAX_CHOICES = 5;
 
 export interface Question {
   id: number;
   surveyId: number;
   title: string;
   category: QuestionCategory;
+  /** Choices in display order; empty unless the category is MULTIPLE_CHOICE. */
+  options: string[];
   required: boolean;
   position: number;
 }
@@ -31,6 +40,7 @@ export type QuestionInput = Omit<Question, "id">;
 export interface NewQuestion {
   title: string;
   category: QuestionCategory;
+  options: string[];
   required: boolean;
 }
 

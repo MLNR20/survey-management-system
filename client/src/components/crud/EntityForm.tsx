@@ -2,14 +2,23 @@ import { useState, type FormEvent } from 'react'
 import type { ZodType } from 'zod'
 import { useFormValidator } from '../../hooks/useFormValidator.ts'
 import { getErrorMessage } from '../../lib/resource.ts'
+import { ListInput } from './ListInput.tsx'
 
 export interface FieldConfig<TValues> {
   name: keyof TValues & string
   label: string
-  type?: 'text' | 'email' | 'password' | 'number' | 'textarea' | 'select' | 'checkbox'
+  type?: 'text' | 'email' | 'password' | 'number' | 'textarea' | 'select' | 'checkbox' | 'list'
   placeholder?: string
   /** Required for `select`. */
   options?: { value: string; label: string }[]
+  /** For `list`: singular name of one entry. Defaults to "item". */
+  itemLabel?: string
+  /** For `list`: fewest rows shown; blank ones are added to reach it. */
+  minItems?: number
+  /** For `list`: most rows the user can add. */
+  maxItems?: number
+  /** Render the field only while this returns true for the values currently in the form. */
+  visibleWhen?: (values: Record<string, unknown>) => boolean
 }
 
 interface EntityFormProps<TValues> {
@@ -23,12 +32,23 @@ interface EntityFormProps<TValues> {
   submitLabel?: string
 }
 
-type RawValue = string | boolean
+type RawValue = string | boolean | string[]
 type Raw = Record<string, RawValue>
 
 const inputClass =
   'w-full rounded-md border bg-transparent px-3 py-2 text-sm focus-visible:outline-2 ' +
   'focus-visible:outline-indigo-500'
+
+/** The string, boolean or string list an input holds for a field's starting value. */
+function toRaw<TValues>(field: FieldConfig<TValues>, value: unknown): RawValue {
+  if (field.type === 'checkbox') return Boolean(value)
+  if (field.type === 'list') {
+    const items = Array.isArray(value) ? value.map(String) : []
+    const blanks = Math.max((field.minItems ?? 0) - items.length, 0)
+    return [...items, ...Array<string>(blanks).fill('')]
+  }
+  return value == null ? '' : String(value)
+}
 
 export function EntityForm<TValues extends object>({
   fields,
@@ -42,7 +62,7 @@ export function EntityForm<TValues extends object>({
     const initial: Raw = {}
     for (const field of fields) {
       const value = (initialValues as Record<string, unknown> | undefined)?.[field.name]
-      initial[field.name] = field.type === 'checkbox' ? Boolean(value) : value == null ? '' : String(value)
+      initial[field.name] = toRaw(field, value)
     }
     return initial
   })
@@ -86,6 +106,8 @@ export function EntityForm<TValues extends object>({
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {fields.map((field) => {
+        if (field.visibleWhen && !field.visibleWhen(raw)) return null
+
         const id = `field-${field.name}`
         const error = errors[field.name]
         const common = {
@@ -107,6 +129,18 @@ export function EntityForm<TValues extends object>({
                 />
                 {field.label}
               </label>
+            ) : field.type === 'list' ? (
+              <ListInput
+                id={id}
+                label={field.label}
+                itemLabel={field.itemLabel ?? 'item'}
+                values={raw[field.name] as string[]}
+                onChange={(values) => setValue(field.name, values)}
+                minItems={field.minItems}
+                maxItems={field.maxItems}
+                inputClassName={`${inputClass} ${borderClass}`}
+                error={error}
+              />
             ) : (
               <>
                 <label htmlFor={id} className="text-sm font-medium">
