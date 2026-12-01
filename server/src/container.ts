@@ -62,6 +62,7 @@ export function buildDependencies(): AppDependencies {
 
   return {
     clientOrigin: env.CLIENT_ORIGIN,
+    trustProxyHops: env.TRUST_PROXY_HOPS,
     authController,
     authenticate: createAuthenticate(tokenService),
     surveyController,

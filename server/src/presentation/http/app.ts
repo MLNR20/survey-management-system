@@ -5,12 +5,15 @@ import type { AuthController } from "./controllers/auth-controller.js";
 import type { CrudHandlers } from "./controllers/crud-controller.js";
 import type { SurveyController } from "./controllers/survey-controller.js";
 import { errorHandler } from "./middleware/error-handler.js";
+import { createRateLimiters } from "./middleware/rate-limit.js";
 import { authRoutes } from "./routes/auth-routes.js";
 import { crudRoutes } from "./routes/crud-routes.js";
 import { surveyRoutes } from "./routes/survey-routes.js";
 
 export interface AppDependencies {
   clientOrigin: string;
+  /** Number of reverse proxies in front of the server; 0 when clients connect directly. */
+  trustProxyHops: number;
   surveyController: SurveyController;
   customerController: CrudHandlers;
   questionController: CrudHandlers;
@@ -22,10 +25,14 @@ export interface AppDependencies {
 
 export function createApp(deps: AppDependencies) {
   const app = express();
+  const rateLimiters = createRateLimiters();
+
+  // Makes `req.ip` the real client address behind a proxy, without trusting spoofed headers otherwise.
+  app.set("trust proxy", deps.trustProxyHops);
 
   app.use(cors({ origin: deps.clientOrigin }));
-  app.use(express.json());
 
+  // Registered before the rate limiter so uptime checks are never throttled.
   app.get("/api/health", async (_req, res) => {
     try {
       await deps.checkDatabase();
@@ -36,7 +43,11 @@ export function createApp(deps: AppDependencies) {
     }
   });
 
-  app.use("/api/auth", authRoutes(deps.authController, deps.authenticate));
+  // Limit before parsing, so rejected requests cost as little as possible.
+  app.use("/api", rateLimiters.api);
+  app.use(express.json());
+
+  app.use("/api/auth", authRoutes(deps.authController, deps.authenticate, rateLimiters));
   app.use("/api/surveys", surveyRoutes(deps.surveyController));
   app.use("/api/customers", crudRoutes(deps.customerController));
   app.use("/api/questions", crudRoutes(deps.questionController));

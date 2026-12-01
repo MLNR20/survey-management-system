@@ -21,6 +21,18 @@ server/src/
 
 To add a feature: define the entity and repository port in `domain/`, write use cases in `application/`, implement the port in `infrastructure/repositories/`, then add a controller and routes in `presentation/http/` and wire it in `container.ts`.
 
+## Rate limiting
+
+Limits are per client IP and answer `429` with `{ "error": "..." }`. They are set in `server/src/presentation/http/middleware/rate-limit.ts`.
+
+| Scope | Limit |
+| --- | --- |
+| All `/api` routes except `/api/health` | 100 requests per minute |
+| `POST /api/auth/login` | 5 failed attempts per 15 minutes |
+| `POST /api/auth/register` | 5 attempts per hour |
+
+Counters are held in memory: they reset on restart and are not shared between server instances. Behind a reverse proxy, set `TRUST_PROXY_HOPS` in `server/.env`, otherwise all clients share the proxy's limit.
+
 ## Setup
 
 1. Have a PostgreSQL database available and set `DATABASE_URL` in `server/.env` (see `server/.env.example`).
