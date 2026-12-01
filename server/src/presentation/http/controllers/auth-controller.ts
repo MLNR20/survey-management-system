@@ -21,8 +21,8 @@ export class AuthController {
   };
 
   refresh = async (req: Request, res: Response) => {
-    const { refreshToken } = refreshTokenSchema.parse(req.body);
-    res.json(await this.auth.refresh(refreshToken, clientContext(req)));
+    const input = refreshTokenSchema.parse(req.body);
+    res.json(await this.auth.refresh(input, clientContext(req)));
   };
 
   logout = async (req: Request, res: Response) => {

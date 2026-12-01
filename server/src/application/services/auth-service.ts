@@ -2,19 +2,14 @@ import type { User } from "../../domain/entities/user.js";
 import { ConflictError, UnauthorizedError } from "../../domain/errors.js";
 import type { RefreshTokenRepository } from "../../domain/repositories/refresh-token-repository.js";
 import type { UserRepository } from "../../domain/repositories/user-repository.js";
+import type { LoginRequestDto, LoginResponseDto, PublicUser } from "../dtos/login-dto.js";
+import type { RefreshRequestDto, RefreshResponseDto } from "../dtos/refresh-dto.js";
 import type { PasswordHasher } from "../ports/password-hasher.js";
 import type { TokenService } from "../ports/token-service.js";
-
-export type PublicUser = Omit<User, "password">;
 
 export interface RegisterInput {
   firstName: string;
   lastName: string;
-  email: string;
-  password: string;
-}
-
-export interface LoginInput {
   email: string;
   password: string;
 }
@@ -25,23 +20,12 @@ export interface ClientContext {
   ipAddress?: string | null;
 }
 
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: "Bearer";
-  /** Access token lifetime in seconds. */
-  expiresIn: number;
-}
-
-export interface AuthResult extends AuthTokens {
-  user: PublicUser;
-}
-
 export interface AuthService {
-  register(input: RegisterInput, ctx: ClientContext): Promise<AuthResult>;
-  login(input: LoginInput, ctx: ClientContext): Promise<AuthResult>;
+  /** Registering also signs the user in, so it answers like a login. */
+  register(input: RegisterInput, ctx: ClientContext): Promise<LoginResponseDto>;
+  login(request: LoginRequestDto, ctx: ClientContext): Promise<LoginResponseDto>;
   /** Rotates the refresh token: the old one is revoked and a new pair is issued. */
-  refresh(refreshToken: string, ctx: ClientContext): Promise<AuthTokens>;
+  refresh(request: RefreshRequestDto, ctx: ClientContext): Promise<RefreshResponseDto>;
   logout(refreshToken: string): Promise<void>;
   me(userId: number): Promise<PublicUser>;
 }
@@ -61,7 +45,7 @@ export class AuthServiceImpl implements AuthService {
     private readonly tokens: TokenService,
   ) {}
 
-  async register(input: RegisterInput, ctx: ClientContext): Promise<AuthResult> {
+  async register(input: RegisterInput, ctx: ClientContext): Promise<LoginResponseDto> {
     if (await this.users.findByEmail(input.email)) {
       throw new ConflictError("Email is already registered");
     }
@@ -74,17 +58,17 @@ export class AuthServiceImpl implements AuthService {
     return { user: toPublicUser(user), ...(await this.issueTokens(user, ctx)) };
   }
 
-  async login(input: LoginInput, ctx: ClientContext): Promise<AuthResult> {
-    const user = await this.users.findByEmail(input.email);
+  async login(request: LoginRequestDto, ctx: ClientContext): Promise<LoginResponseDto> {
+    const user = await this.users.findByEmail(request.email);
     // Always run a hash comparison so response time doesn't reveal whether the email exists.
     const hash = user?.password ?? (await (this.dummyHash ??= this.hasher.hash("not-a-real-password")));
-    const passwordOk = await this.hasher.verify(input.password, hash);
+    const passwordOk = await this.hasher.verify(request.password, hash);
     if (!user || !passwordOk || !user.isActive) throw new UnauthorizedError(INVALID_CREDENTIALS);
 
     return { user: toPublicUser(user), ...(await this.issueTokens(user, ctx)) };
   }
 
-  async refresh(refreshToken: string, ctx: ClientContext): Promise<AuthTokens> {
+  async refresh({ refreshToken }: RefreshRequestDto, ctx: ClientContext): Promise<RefreshResponseDto> {
     const stored = await this.refreshTokens.findByHash(this.tokens.hashRefreshToken(refreshToken));
     if (!stored) throw new UnauthorizedError(INVALID_REFRESH);
 
@@ -119,7 +103,7 @@ export class AuthServiceImpl implements AuthService {
     return toPublicUser(user);
   }
 
-  private issueTokens(user: User, ctx: ClientContext): Promise<AuthTokens> {
+  private issueTokens(user: User, ctx: ClientContext): Promise<RefreshResponseDto> {
     return this.persistAndSign(user, this.tokens.generateRefreshToken(), ctx);
   }
 
@@ -127,7 +111,7 @@ export class AuthServiceImpl implements AuthService {
     user: User,
     refresh: ReturnType<TokenService["generateRefreshToken"]>,
     ctx: ClientContext,
-  ): Promise<AuthTokens> {
+  ): Promise<RefreshResponseDto> {
     await this.refreshTokens.create({
       userId: user.id,
       tokenHash: refresh.hash,
