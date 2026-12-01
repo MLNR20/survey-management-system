@@ -3,8 +3,13 @@ import type { SurveyRepository } from "../../domain/repositories/survey-reposito
 import type { PrismaClient } from "../../../generated/prisma/client.js";
 import { PrismaCrudRepository, type PrismaCrudDelegate } from "./prisma-crud-repository.js";
 
-const withCounts = { _count: { select: { questions: true, responses: true } } } as const;
-const withQuestions = { questions: { orderBy: { position: "asc" } } } as const;
+/** Leaves soft-deleted questions out of a survey's question list and count. */
+const activeQuestions = { where: { isActive: true } } as const;
+
+const withCounts = { _count: { select: { questions: activeQuestions, responses: true } } } as const;
+const withQuestions = {
+  questions: { ...activeQuestions, orderBy: { position: "asc" } },
+} as const;
 
 const toSummary = <T extends { _count: { questions: number; responses: number } }>({
   _count,

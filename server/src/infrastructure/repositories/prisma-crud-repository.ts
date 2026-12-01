@@ -24,6 +24,17 @@ export interface PrismaCrudDelegate<TEntity, TCreate, TUpdate, TListItem = TEnti
   delete(args: { where: { id: number } }): Promise<unknown>;
 }
 
+/** The slices of a delegate whose model also has an `isActive` flag. */
+export interface PrismaSoftDeleteDelegate<TEntity, TCreate, TUpdate>
+  extends PrismaCreateDelegate<TEntity, TCreate> {
+  findUnique(args: { where: { id: number; isActive: true } }): Promise<TEntity | null>;
+  findMany(args: { where: { isActive: true }; orderBy?: { id: "asc" | "desc" } }): Promise<TEntity[]>;
+  update(args: {
+    where: { id: number; isActive: true };
+    data: TUpdate | { isActive: false };
+  }): Promise<TEntity>;
+}
+
 /** Reusable Prisma implementation of CreateRepository. */
 export class PrismaCreateRepository<
   TEntity extends { id: number },
@@ -76,5 +87,31 @@ export class PrismaCrudRepository<
 
   async delete(id: number): Promise<void> {
     await this.delegate.delete({ where: { id } });
+  }
+}
+
+/**
+ * Adapts a delegate so `delete` only clears `isActive`, and rows deleted that way
+ * are invisible to every later read, update and delete.
+ */
+const softDeleting = <TEntity, TCreate, TUpdate>(
+  delegate: PrismaSoftDeleteDelegate<TEntity, TCreate, TUpdate>,
+): PrismaCrudDelegate<TEntity, TCreate, TUpdate> => ({
+  create: (args) => delegate.create(args),
+  findUnique: ({ where }) => delegate.findUnique({ where: { ...where, isActive: true } }),
+  findMany: (args) => delegate.findMany({ ...args, where: { isActive: true } }),
+  update: ({ where, data }) => delegate.update({ where: { ...where, isActive: true }, data }),
+  delete: ({ where }) =>
+    delegate.update({ where: { ...where, isActive: true }, data: { isActive: false } }),
+});
+
+/** CrudRepository that keeps deleted rows in the database, flagged `isActive: false`. */
+export class PrismaSoftDeleteRepository<
+  TEntity extends { id: number },
+  TCreate,
+  TUpdate = TCreate,
+> extends PrismaCrudRepository<TEntity, TCreate, TUpdate> {
+  constructor(delegate: PrismaSoftDeleteDelegate<TEntity, TCreate, TUpdate>) {
+    super(softDeleting(delegate));
   }
 }

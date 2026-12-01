@@ -87,6 +87,7 @@ model Question {
   options  String[]         @default([]) // choices, MULTIPLE_CHOICE only (max 5)
   required Boolean          @default(false)
   position Int              @default(0)
+  isActive Boolean          @default(true) // false once soft-deleted
   answers  Answer[]
 
   @@index([surveyId])

@@ -1,10 +1,10 @@
 import type { Customer, NewCustomer } from "../../domain/entities/customer.js";
 import type { CustomerRepository } from "../../domain/repositories/customer-repository.js";
 import type { PrismaClient } from "../../../generated/prisma/client.js";
-import { PrismaCrudRepository } from "./prisma-crud-repository.js";
+import { PrismaSoftDeleteRepository } from "./prisma-crud-repository.js";
 
 export class PrismaCustomerRepository
-  extends PrismaCrudRepository<Customer, NewCustomer>
+  extends PrismaSoftDeleteRepository<Customer, NewCustomer>
   implements CustomerRepository
 {
   constructor(db: PrismaClient) {
