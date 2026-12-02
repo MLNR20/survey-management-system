@@ -9,6 +9,8 @@ import { createRateLimiters } from "./middleware/rate-limit.js";
 import { authRoutes } from "./routes/auth-routes.js";
 import { crudRoutes } from "./routes/crud-routes.js";
 import { surveyRoutes } from "./routes/survey-routes.js";
+import { customerBodySchema } from "./schemas/customer-schemas.js";
+import { questionBodySchema } from "./schemas/question-schemas.js";
 
 export interface AppDependencies {
   clientOrigin: string;
@@ -49,8 +51,8 @@ export function createApp(deps: AppDependencies) {
 
   app.use("/api/auth", authRoutes(deps.authController, deps.authenticate, rateLimiters));
   app.use("/api/surveys", surveyRoutes(deps.surveyController));
-  app.use("/api/customers", crudRoutes(deps.customerController));
-  app.use("/api/questions", crudRoutes(deps.questionController));
+  app.use("/api/customers", crudRoutes(deps.customerController, customerBodySchema));
+  app.use("/api/questions", crudRoutes(deps.questionController, questionBodySchema));
 
   app.use(errorHandler);
   return app;

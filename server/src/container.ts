@@ -21,8 +21,6 @@ import { AuthController } from "./presentation/http/controllers/auth-controller.
 import { createAuthenticate } from "./presentation/http/middleware/authenticate.js";
 import { CrudController } from "./presentation/http/controllers/crud-controller.js";
 import { SurveyController } from "./presentation/http/controllers/survey-controller.js";
-import { customerBodySchema } from "./presentation/http/schemas/customer-schemas.js";
-import { questionBodySchema } from "./presentation/http/schemas/question-schemas.js";
 
 export function buildDependencies(): AppDependencies {
   const surveyRepository = new PrismaSurveyRepository(prisma);
@@ -37,12 +35,10 @@ export function buildDependencies(): AppDependencies {
 
   const customerController = new CrudController(
     new CustomerServiceImpl(new PrismaCustomerRepository(prisma)),
-    customerBodySchema,
   );
 
   const questionController = new CrudController(
     new QuestionServiceImpl(new PrismaQuestionRepository(prisma), surveyRepository),
-    questionBodySchema,
   );
 
   const tokenService = new JwtTokenService({

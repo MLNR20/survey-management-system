@@ -3,6 +3,9 @@ import { useFormValidator } from '../../hooks/useFormValidator.ts'
 import { authErrorMessage, login, register, type Session } from '../../lib/auth'
 import { loginSchema, registerSchema } from './auth-schemas.ts'
 
+const LOGIN_FIELDS = ['email', 'password']
+const REGISTER_FIELDS = ['firstName', 'lastName', ...LOGIN_FIELDS]
+
 const inputClass =
   'w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-900 ' +
   'focus:border-indigo-500 focus:outline-2 focus:outline-indigo-500/30'
@@ -35,7 +38,7 @@ export function LoginPage({ onSignedIn }: { onSignedIn: (session: Session) => vo
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const { errors, validate, clearError, reset } = useFormValidator()
+  const { errors, validate, applyServerErrors, clearError, reset } = useFormValidator()
   const isRegister = mode === 'register'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -62,7 +65,9 @@ export function LoginPage({ onSignedIn }: { onSignedIn: (session: Session) => vo
         onSignedIn(await login(data.email, data.password))
       }
     } catch (err) {
-      setError(authErrorMessage(err))
+      if (!applyServerErrors(err, isRegister ? REGISTER_FIELDS : LOGIN_FIELDS)) {
+        setError(authErrorMessage(err))
+      }
     } finally {
       setBusy(false)
     }

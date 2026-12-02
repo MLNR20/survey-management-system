@@ -1,12 +1,17 @@
 import { Router } from "express";
 import type { SurveyController } from "../controllers/survey-controller.js";
+import { validate } from "../middleware/validate.js";
+import { idParamSchema } from "../schemas/common-schemas.js";
+import { createSurveySchema, updateSurveySchema } from "../schemas/survey-schemas.js";
 
 export function surveyRoutes(controller: SurveyController): Router {
   const router = Router();
+  const idParam = validate({ params: idParamSchema });
+
   router.get("/", controller.list);
-  router.get("/:id", controller.get);
-  router.post("/", controller.create);
-  router.put("/:id", controller.update);
-  router.delete("/:id", controller.remove);
+  router.get("/:id", idParam, controller.get);
+  router.post("/", validate({ body: createSurveySchema }), controller.create);
+  router.put("/:id", validate({ params: idParamSchema, body: updateSurveySchema }), controller.update);
+  router.delete("/:id", idParam, controller.remove);
   return router;
 }

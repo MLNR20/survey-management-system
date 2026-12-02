@@ -1,10 +1,10 @@
 import type { ErrorRequestHandler } from "express";
-import { ZodError } from "zod";
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../../../domain/errors.js";
+import { RequestValidationError } from "./validate.js";
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof ZodError) {
-    res.status(400).json({ error: "Invalid request", issues: err.issues });
+  if (err instanceof RequestValidationError) {
+    res.status(400).json({ error: err.message, issues: err.issues });
   } else if (err instanceof UnauthorizedError) {
     res.status(401).json({ error: err.message });
   } else if (err instanceof ValidationError) {

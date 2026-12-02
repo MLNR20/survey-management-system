@@ -1,7 +1,33 @@
+import { isAxiosError } from 'axios'
 import { z, type ZodType } from 'zod'
 
 /** Field name -> first error message for that field. */
 export type FieldErrors = Record<string, string>
+
+interface ServerIssue {
+  location?: string
+  path?: unknown[]
+  message?: string
+}
+
+/**
+ * Field errors from the API's 400 "Invalid request" response (its `issues` list), or null when the
+ * error is anything else. Only issues about `fields` are kept, so a message is never attached to an
+ * input the user cannot see; null is returned if none of them are.
+ */
+export function serverFieldErrors(error: unknown, fields: readonly string[]): FieldErrors | null {
+  if (!isAxiosError<{ issues?: ServerIssue[] }>(error) || error.response?.status !== 400) return null
+  const issues = error.response.data?.issues
+  if (!Array.isArray(issues)) return null
+
+  const errors: FieldErrors = {}
+  for (const issue of issues) {
+    if (issue.location !== undefined && issue.location !== 'body') continue
+    const key = String(issue.path?.[0] ?? '')
+    if (fields.includes(key) && issue.message && !(key in errors)) errors[key] = issue.message
+  }
+  return Object.keys(errors).length > 0 ? errors : null
+}
 
 export type ValidationResult<T> =
   | { success: true; data: T }

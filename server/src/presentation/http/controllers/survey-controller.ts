@@ -4,9 +4,11 @@ import type { DeleteSurvey } from "../../../application/use-cases/delete-survey.
 import type { GetSurvey } from "../../../application/use-cases/get-survey.js";
 import type { ListSurveys } from "../../../application/use-cases/list-surveys.js";
 import type { UpdateSurvey } from "../../../application/use-cases/update-survey.js";
-import { idParamSchema } from "../schemas/common-schemas.js";
-import { createSurveySchema, updateSurveySchema } from "../schemas/survey-schemas.js";
+import { validated } from "../middleware/validate.js";
+import type { IdParams } from "../schemas/common-schemas.js";
+import type { CreateSurveyInput, UpdateSurveyInput } from "../schemas/survey-schemas.js";
 
+/** Handlers rely on the `validate` middleware in the routes; they never parse the raw request. */
 export class SurveyController {
   constructor(
     private readonly listSurveys: ListSurveys,
@@ -20,25 +22,24 @@ export class SurveyController {
     res.json(await this.listSurveys.execute());
   };
 
-  get = async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    res.json(await this.getSurvey.execute(id));
+  get = async (_req: Request, res: Response) => {
+    const { params } = validated<{ params: IdParams }>(res);
+    res.json(await this.getSurvey.execute(params.id));
   };
 
-  create = async (req: Request, res: Response) => {
-    const input = createSurveySchema.parse(req.body);
-    res.status(201).json(await this.createSurvey.execute(input));
+  create = async (_req: Request, res: Response) => {
+    const { body } = validated<{ body: CreateSurveyInput }>(res);
+    res.status(201).json(await this.createSurvey.execute(body));
   };
 
-  update = async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    const input = updateSurveySchema.parse(req.body);
-    res.json(await this.updateSurvey.execute(id, input));
+  update = async (_req: Request, res: Response) => {
+    const { params, body } = validated<{ params: IdParams; body: UpdateSurveyInput }>(res);
+    res.json(await this.updateSurvey.execute(params.id, body));
   };
 
-  remove = async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    await this.deleteSurvey.execute(id);
+  remove = async (_req: Request, res: Response) => {
+    const { params } = validated<{ params: IdParams }>(res);
+    await this.deleteSurvey.execute(params.id);
     res.status(204).end();
   };
 }

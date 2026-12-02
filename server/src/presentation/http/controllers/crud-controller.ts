@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import type { ZodType } from "zod";
 import type { CrudService } from "../../../application/services/crud-service.js";
-import { idParamSchema } from "../schemas/common-schemas.js";
+import { validated } from "../middleware/validate.js";
+import type { IdParams } from "../schemas/common-schemas.js";
 
 /** Contract consumed by the generic router. */
 export interface CrudHandlers {
@@ -12,36 +12,35 @@ export interface CrudHandlers {
   remove(req: Request, res: Response): Promise<void>;
 }
 
-/** Generic controller: validates the body with the supplied zod schema, then delegates to the service. */
+/**
+ * Generic controller. It trusts that the `validate` middleware in front of each route already
+ * checked the params and body, and only delegates to the service.
+ */
 export class CrudController<TEntity extends { id: number }, TInput> implements CrudHandlers {
-  constructor(
-    private readonly service: CrudService<TEntity, TInput>,
-    private readonly bodySchema: ZodType<TInput>,
-  ) {}
+  constructor(private readonly service: CrudService<TEntity, TInput>) {}
 
   list = async (_req: Request, res: Response) => {
     res.json(await this.service.list());
   };
 
-  get = async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    res.json(await this.service.get(id));
+  get = async (_req: Request, res: Response) => {
+    const { params } = validated<{ params: IdParams }>(res);
+    res.json(await this.service.get(params.id));
   };
 
-  create = async (req: Request, res: Response) => {
-    const input = this.bodySchema.parse(req.body);
-    res.status(201).json(await this.service.create(input));
+  create = async (_req: Request, res: Response) => {
+    const { body } = validated<{ body: TInput }>(res);
+    res.status(201).json(await this.service.create(body));
   };
 
-  update = async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    const input = this.bodySchema.parse(req.body);
-    res.json(await this.service.update(id, input));
+  update = async (_req: Request, res: Response) => {
+    const { params, body } = validated<{ params: IdParams; body: TInput }>(res);
+    res.json(await this.service.update(params.id, body));
   };
 
-  remove = async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    await this.service.remove(id);
+  remove = async (_req: Request, res: Response) => {
+    const { params } = validated<{ params: IdParams }>(res);
+    await this.service.remove(params.id);
     res.status(204).end();
   };
 }

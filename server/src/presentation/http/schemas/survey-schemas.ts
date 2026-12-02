@@ -12,6 +12,8 @@ export const updateSurveySchema = z.object({
   isActive: z.boolean().default(true),
 });
 
+export type UpdateSurveyInput = z.output<typeof updateSurveySchema>;
+
 export const createSurveySchema = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().max(2000).nullish().transform((v) => (v ? v : null)),
@@ -30,3 +32,5 @@ export const createSurveySchema = z.object({
     )
     .default([]),
 });
+
+export type CreateSurveyInput = z.output<typeof createSurveySchema>;
