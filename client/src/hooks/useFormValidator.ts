@@ -1,18 +1,35 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ZodType } from 'zod'
-import { serverFieldErrors, validate, type FieldErrors } from '../lib/validation.ts'
+import { issuesToFieldErrors, serverFieldErrors, validate, type FieldErrors } from '../lib/validation.ts'
+import { onValidationIssues } from '../lib/validation-events.ts'
 
 /**
  * Field-level validation state for any form, backed by a zod schema.
  *
- *   const { errors, validate, applyServerErrors, clearError } = useFormValidator()
+ * Pass the names of the form's fields and the hook also listens for the API's validation errors
+ * (the axios instance announces every 400 "Invalid request") and maps each one onto its field,
+ * so the server's rules show up inline exactly like the client-side ones.
+ *
+ *   const { errors, validate, isFieldError, clearError } = useFormValidator(['title'])
  *   const data = validate(schema, values)   // typed data, or null (errors are set)
  *   try { await save(data) } catch (e) {
- *     if (!applyServerErrors(e, ['title'])) showBanner(e)   // the API's own field errors, inline
+ *     if (!isFieldError(e)) showBanner(e)    // field problems are already inline
  *   }
  */
-export function useFormValidator() {
+export function useFormValidator(fields: readonly string[] = []) {
   const [errors, setErrors] = useState<FieldErrors>({})
+
+  // Callers usually pass a fresh array each render; key on the names so the listener stays put.
+  const key = fields.join('\n')
+  const names = useMemo(() => (key ? key.split('\n') : []), [key])
+
+  useEffect(() => {
+    if (names.length === 0) return
+    return onValidationIssues((issues) => {
+      const fromServer = issuesToFieldErrors(issues, names)
+      if (fromServer) setErrors(fromServer)
+    })
+  }, [names])
 
   const run = useCallback(<T,>(schema: ZodType<T>, values: unknown): T | null => {
     const result = validate(schema, values)
@@ -20,15 +37,11 @@ export function useFormValidator() {
     return result.success ? result.data : null
   }, [])
 
-  /**
-   * Shows the API's field-level validation errors next to `fields`. Returns false (and changes
-   * nothing) when the error is not one the form can show, so the caller can display it elsewhere.
-   */
-  const applyServerErrors = useCallback((error: unknown, fields: readonly string[]): boolean => {
-    const fromServer = serverFieldErrors(error, fields)
-    if (fromServer) setErrors(fromServer)
-    return fromServer !== null
-  }, [])
+  /** True when the error is a server validation failure the listener showed on this form's fields. */
+  const isFieldError = useCallback(
+    (error: unknown): boolean => serverFieldErrors(error, names) !== null,
+    [names],
+  )
 
   /** Call from onChange so a message disappears as soon as the user edits the field. */
   const clearError = useCallback((name: string) => {
@@ -41,5 +54,5 @@ export function useFormValidator() {
 
   const reset = useCallback(() => setErrors({}), [])
 
-  return { errors, validate: run, applyServerErrors, clearError, reset }
+  return { errors, validate: run, isFieldError, clearError, reset }
 }

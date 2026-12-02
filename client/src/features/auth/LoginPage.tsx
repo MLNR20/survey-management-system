@@ -38,8 +38,10 @@ export function LoginPage({ onSignedIn }: { onSignedIn: (session: Session) => vo
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const { errors, validate, applyServerErrors, clearError, reset } = useFormValidator()
   const isRegister = mode === 'register'
+  const { errors, validate, isFieldError, clearError, reset } = useFormValidator(
+    isRegister ? REGISTER_FIELDS : LOGIN_FIELDS,
+  )
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -65,9 +67,7 @@ export function LoginPage({ onSignedIn }: { onSignedIn: (session: Session) => vo
         onSignedIn(await login(data.email, data.password))
       }
     } catch (err) {
-      if (!applyServerErrors(err, isRegister ? REGISTER_FIELDS : LOGIN_FIELDS)) {
-        setError(authErrorMessage(err))
-      }
+      if (!isFieldError(err)) setError(authErrorMessage(err))
     } finally {
       setBusy(false)
     }

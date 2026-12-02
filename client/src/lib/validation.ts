@@ -11,22 +11,25 @@ interface ServerIssue {
 }
 
 /**
- * Field errors from the API's 400 "Invalid request" response (its `issues` list), or null when the
- * error is anything else. Only issues about `fields` are kept, so a message is never attached to an
- * input the user cannot see; null is returned if none of them are.
+ * One message per field from the API's `issues` list. Only issues about `fields` are kept, so a
+ * message is never attached to an input the user cannot see; null when none of them are.
  */
-export function serverFieldErrors(error: unknown, fields: readonly string[]): FieldErrors | null {
-  if (!isAxiosError<{ issues?: ServerIssue[] }>(error) || error.response?.status !== 400) return null
-  const issues = error.response.data?.issues
+export function issuesToFieldErrors(issues: unknown, fields: readonly string[]): FieldErrors | null {
   if (!Array.isArray(issues)) return null
 
   const errors: FieldErrors = {}
-  for (const issue of issues) {
+  for (const issue of issues as ServerIssue[]) {
     if (issue.location !== undefined && issue.location !== 'body') continue
     const key = String(issue.path?.[0] ?? '')
     if (fields.includes(key) && issue.message && !(key in errors)) errors[key] = issue.message
   }
   return Object.keys(errors).length > 0 ? errors : null
+}
+
+/** Field errors carried by a failed request (a 400 with `issues`), or null for any other error. */
+export function serverFieldErrors(error: unknown, fields: readonly string[]): FieldErrors | null {
+  if (!isAxiosError<{ issues?: unknown }>(error) || error.response?.status !== 400) return null
+  return issuesToFieldErrors(error.response.data?.issues, fields)
 }
 
 export type ValidationResult<T> =

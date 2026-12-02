@@ -66,7 +66,8 @@ export function EntityForm<TValues extends object>({
     }
     return initial
   })
-  const { errors, validate, applyServerErrors, clearError } = useFormValidator()
+  // Listens for the API's validation errors and shows each one under its field.
+  const { errors, validate, isFieldError, clearError } = useFormValidator(fields.map((f) => f.name))
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -97,8 +98,8 @@ export function EntityForm<TValues extends object>({
     try {
       await onSubmit(data)
     } catch (err) {
-      // Field problems the API caught go next to their inputs; anything else goes above the buttons.
-      if (!applyServerErrors(err, fields.map((f) => f.name))) setSubmitError(getErrorMessage(err))
+      // Field problems the API caught are already inline; anything else goes above the buttons.
+      if (!isFieldError(err)) setSubmitError(getErrorMessage(err))
     } finally {
       setSubmitting(false)
     }

@@ -1,4 +1,5 @@
 import axios, { isAxiosError } from 'axios'
+import { emitValidationIssues } from './validation-events.ts'
 
 export interface Entity {
   id: number
@@ -15,6 +16,15 @@ export interface Resource<T extends Entity, TInput> {
 export const api = axios.create({
   baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
+})
+
+// Announce the server's field-level validation errors so a mounted form can show them inline.
+// The error still rejects, so callers decide separately what else to do with it.
+api.interceptors.response.use(undefined, (error: unknown) => {
+  if (isAxiosError<{ issues?: unknown }>(error) && error.response?.status === 400) {
+    emitValidationIssues(error.response.data?.issues)
+  }
+  return Promise.reject(error)
 })
 
 /** Turns any thrown value into a message that is safe to show to the user. */
