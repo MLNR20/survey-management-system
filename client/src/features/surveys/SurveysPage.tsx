@@ -10,9 +10,9 @@ const resource = createResource<Survey, SurveyInput>('/surveys')
 const columns: DataTableColumn<Survey>[] = [
   { accessorKey: 'title', header: 'Title' },
   {
-    accessorKey: 'description',
-    header: 'Description',
-    cell: ({ row }) => row.original.description || '—',
+    accessorKey: 'subheader',
+    header: 'Subheader',
+    cell: ({ row }) => row.original.subheader || '—',
   },
   {
     id: 'questions',
@@ -33,7 +33,7 @@ const columns: DataTableColumn<Survey>[] = [
 
 const fields: FieldConfig<SurveyInput>[] = [
   { name: 'title', label: 'Title' },
-  { name: 'description', label: 'Description', type: 'textarea' },
+  { name: 'subheader', label: 'Subheader', type: 'textarea' },
   { name: 'isActive', label: 'Active', type: 'checkbox' },
 ]
 

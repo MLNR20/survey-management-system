@@ -1,3 +1,5 @@
+import type { BaseEntity } from "./base-entity.js";
+
 /**
  * LIKERT_SCALE = ordinal 1-5, YES_NO = boolean answer, DESCRIPTION = free-text answer,
  * MULTIPLE_CHOICE = one of the question's own choices.
@@ -19,13 +21,10 @@ export interface Question {
   position: number;
 }
 
-export interface Survey {
-  id: number;
+export interface Survey extends BaseEntity {
   title: string;
-  description: string | null;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
+  subheader: string | null;
+  /** One survey has many questions. */
   questions: Question[];
 }
 
@@ -46,7 +45,7 @@ export interface NewQuestion {
 
 export interface NewSurvey {
   title: string;
-  description: string | null;
+  subheader: string | null;
   isActive: boolean;
   questions: NewQuestion[];
 }
@@ -54,6 +53,6 @@ export interface NewSurvey {
 /** Payload for replacing a survey's own fields (questions are managed separately). */
 export interface UpdateSurvey {
   title: string;
-  description: string | null;
+  subheader: string | null;
   isActive: boolean;
 }

@@ -30,7 +30,7 @@ const surveyDelegate = (
     db.survey.create({
       data: {
         title: data.title,
-        description: data.description,
+        subheader: data.subheader,
         isActive: data.isActive,
         questions: {
           create: data.questions.map((q, position) => ({ ...q, position })),

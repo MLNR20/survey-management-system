@@ -68,14 +68,16 @@ model Customer {
 }
 
 model Survey {
-  id          Int        @id @default(autoincrement())
-  title       String
-  description String?
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  questions   Question[]
-  responses   Response[]
+  id        Int        @id @default(autoincrement())
+  title     String
+  subheader String?
+  questions Question[] // one survey has many questions
+  responses Response[]
+
+  // BaseEntity
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  isActive  Boolean  @default(true)
 }
 
 model Question {

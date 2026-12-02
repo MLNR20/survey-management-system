@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const surveySchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200, 'Title must be at most 200 characters'),
-  description: z.string().trim().max(2000, 'Description must be at most 2000 characters').default(''),
+  subheader: z.string().trim().max(2000, 'Subheader must be at most 2000 characters').default(''),
   isActive: z.boolean().default(true),
 })
 
@@ -11,7 +11,7 @@ export type SurveyInput = z.infer<typeof surveySchema>
 export interface Survey {
   id: number
   title: string
-  description: string | null
+  subheader: string | null
   isActive: boolean
   createdAt: string
   updatedAt: string
