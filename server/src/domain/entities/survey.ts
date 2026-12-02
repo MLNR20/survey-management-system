@@ -10,8 +10,7 @@ export type QuestionCategory = "LIKERT_SCALE" | "YES_NO" | "DESCRIPTION" | "MULT
 export const MIN_CHOICES = 2;
 export const MAX_CHOICES = 5;
 
-export interface Question {
-  id: number;
+export interface Question extends BaseEntity {
   surveyId: number;
   title: string;
   category: QuestionCategory;
@@ -19,6 +18,8 @@ export interface Question {
   options: string[];
   required: boolean;
   position: number;
+  /** Soft delete flag: deleted questions stay in the database but are hidden everywhere. */
+  isDeleted: boolean;
 }
 
 export interface Survey extends BaseEntity {
@@ -34,7 +35,10 @@ export interface SurveySummary extends Omit<Survey, "questions"> {
 }
 
 /** Payload for creating/replacing a standalone question (belongs to an existing survey). */
-export type QuestionInput = Omit<Question, "id">;
+export type QuestionInput = Pick<
+  Question,
+  "surveyId" | "title" | "category" | "options" | "required" | "position"
+>;
 
 export interface NewQuestion {
   title: string;

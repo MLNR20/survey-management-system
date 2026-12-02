@@ -55,4 +55,8 @@ export type QuestionInput = z.infer<typeof questionSchema>
 
 export interface Question extends QuestionInput {
   id: number
+  isActive: boolean
+  isDeleted: boolean
+  createdAt: string
+  updatedAt: string
 }

@@ -4,7 +4,7 @@ import type { PrismaClient } from "../../../generated/prisma/client.js";
 import { PrismaCrudRepository, type PrismaCrudDelegate } from "./prisma-crud-repository.js";
 
 /** Leaves soft-deleted questions out of a survey's question list and count. */
-const activeQuestions = { where: { isActive: true } } as const;
+const activeQuestions = { where: { isDeleted: false } } as const;
 
 const withCounts = { _count: { select: { questions: activeQuestions, responses: true } } } as const;
 const withQuestions = {

@@ -89,8 +89,14 @@ model Question {
   options  String[]         @default([]) // choices, MULTIPLE_CHOICE only (max 5)
   required Boolean          @default(false)
   position Int              @default(0)
-  isActive Boolean          @default(true) // false once soft-deleted
   answers  Answer[]
+
+  // BaseEntity
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  isActive  Boolean  @default(true)
+
+  isDeleted Boolean @default(false) // true once soft-deleted
 
   @@index([surveyId])
 }
