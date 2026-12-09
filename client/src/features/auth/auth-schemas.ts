@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { email, newPassword, personName } from '../../lib/validation.ts'
+import { alphabeticName, email, newPassword } from '../../lib/validation.ts'
 
 export const loginSchema = z.object({
   email,
@@ -7,8 +7,8 @@ export const loginSchema = z.object({
 })
 
 export const registerSchema = z.object({
-  firstName: personName('First name'),
-  lastName: personName('Last name'),
+  firstName: alphabeticName('First name'),
+  lastName: alphabeticName('Last name'),
   email,
   password: newPassword,
 })

@@ -1,17 +1,5 @@
 import { z } from "zod";
-import { personNameValidator } from "../../../domain/validation/string-validator.js";
-
-/** Trims the input, then reports the validation chain's first failure as a zod issue. */
-const personName = (label: string) => {
-  const validator = personNameValidator(label);
-  return z
-    .string()
-    .trim()
-    .superRefine((value, ctx) => {
-      const message = validator.validate(value);
-      if (message) ctx.addIssue({ code: "custom", message });
-    });
-};
+import { personName } from "./common-schemas.js";
 
 export const customerBodySchema = z.object({
   firstName: personName("First name"),

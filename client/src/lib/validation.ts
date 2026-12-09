@@ -51,22 +51,15 @@ export function validate<T>(schema: ZodType<T>, values: unknown): ValidationResu
 
 /* ---------- Reusable field rules ---------- */
 
-const nameRule = (label: string, pattern: RegExp, patternMessage: string) =>
+/** First/last name: A-Z only, 2-255 characters. Mirrors the server's name validation chain. */
+export const alphabeticName = (label: string) =>
   z
     .string()
     .trim()
     .min(1, `${label} is required`)
-    .regex(pattern, `${label} ${patternMessage}`)
+    .regex(/^[A-Za-z]+$/, `${label} can only contain letters (A-Z)`)
     .min(2, `${label} must be at least 2 letters`)
     .max(255, `${label} must be at most 255 letters`)
-
-/** Letters only (any language, accents allowed), 2-255 characters. */
-export const personName = (label: string) =>
-  nameRule(label, /^\p{L}+$/u, 'can only contain letters')
-
-/** A-Z only, 2-255 characters. Mirrors the server's customer name validation chain. */
-export const alphabeticName = (label: string) =>
-  nameRule(label, /^[A-Za-z]+$/, 'can only contain letters (A-Z)')
 
 /**
  * A properly formed address: one @, a dotted domain with a 2+ letter TLD,
