@@ -31,16 +31,17 @@ export class RequiredValidator extends StringValidator {
 }
 
 export class AlphabeticValidator extends StringValidator {
-  private static readonly LETTERS_ONLY = /^[A-Za-z]+$/;
+  /** Words of A-Z, joined by single spaces or hyphens (e.g. "Mary Jane", "Smith-Jones"). */
+  private static readonly WORDS = /^[A-Za-z]+(?:[ -][A-Za-z]+)*$/;
 
   constructor(private readonly label: string) {
     super();
   }
 
   protected check(value: string): string | null {
-    return AlphabeticValidator.LETTERS_ONLY.test(value)
+    return AlphabeticValidator.WORDS.test(value)
       ? null
-      : `${this.label} can only contain letters (A-Z)`;
+      : `${this.label} can only contain letters (A-Z), with single spaces or hyphens between them`;
   }
 }
 
@@ -53,7 +54,7 @@ export class MinLengthValidator extends StringValidator {
   }
 
   protected check(value: string): string | null {
-    return value.length < this.min ? `${this.label} must be at least ${this.min} letters` : null;
+    return value.length < this.min ? `${this.label} must be at least ${this.min} characters` : null;
   }
 }
 
@@ -66,7 +67,7 @@ export class MaxLengthValidator extends StringValidator {
   }
 
   protected check(value: string): string | null {
-    return value.length > this.max ? `${this.label} must be at most ${this.max} letters` : null;
+    return value.length > this.max ? `${this.label} must be at most ${this.max} characters` : null;
   }
 }
 
@@ -76,7 +77,7 @@ export function chainValidators(head: StringValidator, ...rest: StringValidator[
   return head;
 }
 
-/** First/last name: required -> letters only -> 2 to 255 characters. */
+/** First/last name: required -> letters, spaces and hyphens -> 2 to 255 characters. */
 export const personNameValidator = (label: string): StringValidator =>
   chainValidators(
     new RequiredValidator(label),
