@@ -98,6 +98,8 @@ model Question {
 
   isDeleted Boolean @default(false) // true once soft-deleted
 
+  // At most one active, undeleted question per survey: enforced by the partial unique
+  // index Question_one_active_per_survey, which lives in the migrations only.
   @@index([surveyId])
 }
 

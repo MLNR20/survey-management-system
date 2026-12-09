@@ -18,6 +18,8 @@ interface CrudViewProps<T extends Entity & RowData, TInput extends object> {
   schema: ZodType<TInput>
   /** Starting values for the "Add" form, e.g. `{ isActive: true }`. */
   createDefaults?: Partial<TInput>
+  /** Refetch the list after create/edit, for resources where saving one row changes others. */
+  reloadOnSave?: boolean
 }
 
 type Mode =
@@ -38,6 +40,7 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
   fields,
   schema,
   createDefaults,
+  reloadOnSave,
 }: CrudViewProps<T, TInput>) {
   const { items, loading, error, reload, create, update, remove } = useCrud(resource)
   const [mode, setMode] = useState<Mode>({ kind: 'closed' })
@@ -114,6 +117,7 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
           onCancel={close}
           onSubmit={async (values) => {
             await create(values)
+            if (reloadOnSave) reload()
             close()
           }}
         />
@@ -130,6 +134,7 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
             onCancel={close}
             onSubmit={async (values) => {
               await update(editing.id, values)
+              if (reloadOnSave) reload()
               close()
             }}
           />

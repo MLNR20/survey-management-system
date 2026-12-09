@@ -78,6 +78,8 @@ export function QuestionsPage() {
       columns={columns}
       fields={fields}
       schema={questionSchema}
+      // Saving a question soft deletes the survey's previous one, so refetch the list.
+      reloadOnSave
     />
   )
 }
