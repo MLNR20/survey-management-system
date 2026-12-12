@@ -48,8 +48,9 @@ interface DataTableProps<T extends RowData & { id: number }> {
   searchable?: boolean
   searchPlaceholder?: string
   pageSize?: number
-  /** Adds an Actions column when either handler is given. */
+  /** Adds an Actions column when any handler is given. */
   onEdit?: (row: T) => void
+  onSoftDelete?: (row: T) => void
   onDelete?: (row: T) => void
   /** Extra controls rendered beside the search box, e.g. an "Add" button. */
   toolbar?: ReactNode
@@ -70,13 +71,14 @@ export function DataTable<T extends RowData & { id: number }>({
   searchPlaceholder = 'Search…',
   pageSize = 10,
   onEdit,
+  onSoftDelete,
   onDelete,
   toolbar,
 }: DataTableProps<T>) {
   const [globalFilter, setGlobalFilter] = useState('')
 
   const allColumns = useMemo<DataTableColumn<T>[]>(() => {
-    if (!onEdit && !onDelete) return columns
+    if (!onEdit && !onSoftDelete && !onDelete) return columns
     const actions: DataTableColumn<T> = {
       id: 'actions',
       header: 'Actions',
@@ -86,6 +88,15 @@ export function DataTable<T extends RowData & { id: number }>({
           {onEdit && (
             <button type="button" className={buttonClass} onClick={() => onEdit(row.original)}>
               Edit
+            </button>
+          )}
+          {onSoftDelete && (
+            <button
+              type="button"
+              className={`${buttonClass} whitespace-nowrap text-amber-700 dark:text-amber-400`}
+              onClick={() => onSoftDelete(row.original)}
+            >
+              Soft delete
             </button>
           )}
           {onDelete && (
@@ -101,7 +112,7 @@ export function DataTable<T extends RowData & { id: number }>({
       ),
     }
     return [...columns, actions]
-  }, [columns, onEdit, onDelete])
+  }, [columns, onEdit, onSoftDelete, onDelete])
 
   const table = useTable({
     features,
@@ -158,7 +169,7 @@ export function DataTable<T extends RowData & { id: number }>({
                       aria-sort={
                         sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined
                       }
-                      className="px-4 py-3 font-semibold"
+                      className="px-4 py-3 text-left font-semibold"
                     >
                       {header.isPlaceholder ? null : canSort ? (
                         <button

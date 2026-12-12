@@ -43,6 +43,7 @@ export function SurveysPage() {
   return (
     <CrudView
       title="Surveys"
+      subheader="Create and manage your surveys."
       noun="survey"
       resource={resource}
       columns={columns}

@@ -1,7 +1,9 @@
 // Composition root: the only place that wires concrete implementations together.
 import { AuthServiceImpl } from "./application/services/auth-service.js";
+import { CountServiceImpl } from "./application/services/count-service.js";
 import { CustomerServiceImpl } from "./application/services/customer-service.js";
 import { QuestionServiceImpl } from "./application/services/question-service.js";
+import { RoleServiceImpl } from "./application/services/role-service.js";
 import { CreateSurvey } from "./application/use-cases/create-survey.js";
 import { DeleteSurvey } from "./application/use-cases/delete-survey.js";
 import { GetSurvey } from "./application/use-cases/get-survey.js";
@@ -10,16 +12,20 @@ import { UpdateSurvey } from "./application/use-cases/update-survey.js";
 import { env } from "./infrastructure/config/env.js";
 import { prisma } from "./infrastructure/database/prisma.js";
 import { JwtTokenService } from "./infrastructure/security/jwt-token-service.js";
+import { PrismaCountRepository } from "./infrastructure/repositories/prisma-count-repository.js";
 import { ScryptPasswordHasher } from "./infrastructure/security/scrypt-password-hasher.js";
 import { PrismaCustomerRepository } from "./infrastructure/repositories/prisma-customer-repository.js";
 import { PrismaQuestionRepository } from "./infrastructure/repositories/prisma-question-repository.js";
 import { PrismaRefreshTokenRepository } from "./infrastructure/repositories/prisma-refresh-token-repository.js";
+import { PrismaRoleRepository } from "./infrastructure/repositories/prisma-role-repository.js";
 import { PrismaSurveyRepository } from "./infrastructure/repositories/prisma-survey-repository.js";
 import { PrismaUserRepository } from "./infrastructure/repositories/prisma-user-repository.js";
 import type { AppDependencies } from "./presentation/http/app.js";
 import { AuthController } from "./presentation/http/controllers/auth-controller.js";
 import { createAuthenticate } from "./presentation/http/middleware/authenticate.js";
+import { CountController } from "./presentation/http/controllers/count-controller.js";
 import { CrudController } from "./presentation/http/controllers/crud-controller.js";
+import { RoleController } from "./presentation/http/controllers/role-controller.js";
 import { SurveyController } from "./presentation/http/controllers/survey-controller.js";
 
 export function buildDependencies(): AppDependencies {
@@ -39,6 +45,18 @@ export function buildDependencies(): AppDependencies {
 
   const questionController = new CrudController(
     new QuestionServiceImpl(new PrismaQuestionRepository(prisma), surveyRepository),
+  );
+
+  const roleController = new RoleController(new RoleServiceImpl(new PrismaRoleRepository(prisma)));
+
+  // Each filter matches what that model's list endpoint returns.
+  const countController = new CountController(
+    new CountServiceImpl({
+      customers: new PrismaCountRepository(prisma.customer, { isActive: true }),
+      questions: new PrismaCountRepository(prisma.question, { isDeleted: false }),
+      surveys: new PrismaCountRepository(prisma.survey),
+      roles: new PrismaCountRepository(prisma.role, { isDeleted: false }),
+    }),
   );
 
   const tokenService = new JwtTokenService({
@@ -64,6 +82,8 @@ export function buildDependencies(): AppDependencies {
     surveyController,
     customerController,
     questionController,
+    roleController,
+    countController,
     checkDatabase: async () => {
       await prisma.$queryRaw`SELECT 1`;
     },

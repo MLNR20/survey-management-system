@@ -1,13 +1,13 @@
 import { z } from "zod";
 import type { LoginRequestDto } from "../../../application/dtos/login-dto.js";
 import type { RefreshRequestDto } from "../../../application/dtos/refresh-dto.js";
-import { personName } from "./common-schemas.js";
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
 export const registerSchema = z.object({
-  firstName: personName("First name"),
-  lastName: personName("Last name"),
+  // The name rules are enforced by the `validatePersonNames` middleware.
+  firstName: z.string(),
+  lastName: z.string(),
   email,
   password: z.string().min(8, "Password must be at least 8 characters").max(128),
 });

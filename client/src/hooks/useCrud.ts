@@ -61,5 +61,11 @@ export function useCrud<T extends Entity, TInput>(resource: Resource<T, TInput>)
     [resource],
   )
 
-  return { items, loading, error, reload, create, update, remove }
+  /** Runs a delete that keeps the row on the server, then drops it from the list. */
+  const softRemove = useCallback(async (id: number, run: (id: number) => Promise<void>) => {
+    await run(id)
+    setItems((prev) => prev.filter((i) => i.id !== id))
+  }, [])
+
+  return { items, loading, error, reload, create, update, remove, softRemove }
 }

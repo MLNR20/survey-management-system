@@ -30,18 +30,17 @@ export class RequiredValidator extends StringValidator {
   }
 }
 
-export class AlphabeticValidator extends StringValidator {
-  /** Words of A-Z, joined by single spaces or hyphens (e.g. "Mary Jane", "Smith-Jones"). */
-  private static readonly WORDS = /^[A-Za-z]+(?:[ -][A-Za-z]+)*$/;
+export class AlphanumericValidator extends StringValidator {
+  private static readonly LETTERS_AND_DIGITS = /^[A-Za-z0-9]+$/;
 
   constructor(private readonly label: string) {
     super();
   }
 
   protected check(value: string): string | null {
-    return AlphabeticValidator.WORDS.test(value)
+    return AlphanumericValidator.LETTERS_AND_DIGITS.test(value)
       ? null
-      : `${this.label} can only contain letters (A-Z), with single spaces or hyphens between them`;
+      : `${this.label} can only contain letters (A-Z) and digits (0-9)`;
   }
 }
 
@@ -77,11 +76,11 @@ export function chainValidators(head: StringValidator, ...rest: StringValidator[
   return head;
 }
 
-/** First/last name: required -> letters, spaces and hyphens -> 2 to 255 characters. */
+/** First/last name: required -> letters and digits only -> 2 to 255 characters. */
 export const personNameValidator = (label: string): StringValidator =>
   chainValidators(
     new RequiredValidator(label),
-    new AlphabeticValidator(label),
+    new AlphanumericValidator(label),
     new MinLengthValidator(label, 2),
     new MaxLengthValidator(label, 255),
   );

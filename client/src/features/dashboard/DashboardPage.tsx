@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { IconCard } from '../../components/IconCard'
+import { PageLayout } from '../../components/PageLayout'
 import { api, getErrorMessage } from '../../lib/resource.ts'
 
 type Health = { status: string; database: string }
@@ -25,7 +26,7 @@ const CARDS: CardConfig[] = [
   {
     id: 'customers',
     label: 'Customers',
-    path: '/customers',
+    path: '/counts/customers',
     target: 'customers',
     icon: svg(
       <>
@@ -38,7 +39,7 @@ const CARDS: CardConfig[] = [
   {
     id: 'questions',
     label: 'Questions',
-    path: '/questions',
+    path: '/counts/questions',
     target: 'questions',
     icon: svg(
       <>
@@ -50,7 +51,7 @@ const CARDS: CardConfig[] = [
   {
     id: 'surveys',
     label: 'Surveys',
-    path: '/surveys',
+    path: '/counts/surveys',
     target: 'surveys',
     icon: svg(
       <>
@@ -68,9 +69,9 @@ function useCount(path: string): CountState {
   useEffect(() => {
     let cancelled = false
     api
-      .get<unknown[]>(path)
+      .get<{ count: number }>(path)
       .then((res) => {
-        if (!cancelled) setState({ status: 'ready', count: res.data.length })
+        if (!cancelled) setState({ status: 'ready', count: res.data.count })
       })
       .catch((e: unknown) => {
         if (!cancelled) setState({ status: 'error', message: getErrorMessage(e) })
@@ -122,14 +123,13 @@ function useApiStatus(): string {
 export function DashboardPage({ onNavigate }: { onNavigate: (page: string) => void }) {
   const apiStatus = useApiStatus()
   return (
-    <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
+    <PageLayout title="Dashboard" subheader="An overview of your customers, questions and surveys.">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {CARDS.map((card) => (
           <StatCard key={card.id} card={card} onNavigate={onNavigate} />
         ))}
       </div>
       <p className="text-sm text-slate-500 dark:text-slate-400">API: {apiStatus}</p>
-    </section>
+    </PageLayout>
   )
 }

@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios'
 import { z, type ZodType } from 'zod'
+import { US_STATES } from './us-states.ts'
 
 /** Field name -> first error message for that field. */
 export type FieldErrors = Record<string, string>
@@ -52,18 +53,15 @@ export function validate<T>(schema: ZodType<T>, values: unknown): ValidationResu
 /* ---------- Reusable field rules ---------- */
 
 /**
- * First/last name: A-Z words joined by single spaces or hyphens, 2-255 characters.
+ * First/last name: letters and digits only, 2-255 characters.
  * Mirrors the server's name validation chain.
  */
-export const alphabeticName = (label: string) =>
+export const alphanumericName = (label: string) =>
   z
     .string()
     .trim()
     .min(1, `${label} is required`)
-    .regex(
-      /^[A-Za-z]+(?:[ -][A-Za-z]+)*$/,
-      `${label} can only contain letters (A-Z), with single spaces or hyphens between them`,
-    )
+    .regex(/^[A-Za-z0-9]+$/, `${label} can only contain letters (A-Z) and digits (0-9)`)
     .min(2, `${label} must be at least 2 characters`)
     .max(255, `${label} must be at most 255 characters`)
 
@@ -89,8 +87,4 @@ export const zipCode = z
   .trim()
   .regex(/^\d{5}(-\d{4})?$/, 'Enter a valid ZIP code (12345 or 12345-6789)')
 
-export const stateCode = z
-  .string()
-  .trim()
-  .regex(/^[A-Za-z]{2}$/, 'Use the 2-letter state code')
-  .toUpperCase()
+export const stateCode = z.string().refine((code) => US_STATES.some((s) => s.value === code), 'Choose a state')

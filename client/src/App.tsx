@@ -5,9 +5,10 @@ import { LoginPage } from './features/auth/LoginPage.tsx'
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx'
 import { loadSession, logout, type Session } from './lib/auth.ts'
 import { QuestionsPage } from './features/questions/QuestionsPage.tsx'
+import { RolesPage } from './features/roles/RolesPage.tsx'
 import { SurveysPage } from './features/surveys/SurveysPage.tsx'
 
-type Page = 'dashboard' | 'customers' | 'surveys' | 'questions'
+type Page = 'dashboard' | 'customers' | 'surveys' | 'questions' | 'roles'
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
@@ -32,6 +33,7 @@ const NAV: { id: Page; label: string; icon: ReactNode }[] = [
     label: 'Questions',
     icon: icon('M12 22a10 10 0 100-20 10 10 0 000 20zM9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01'),
   },
+  { id: 'roles', label: 'Roles', icon: icon('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z') },
 ]
 
 const isPage = (value: string): value is Page => NAV.some((n) => n.id === value)
@@ -63,7 +65,12 @@ function App() {
     <div className="flex h-screen">
       <Sidebar
         items={items}
-        header={<span className="font-semibold">Surveys</span>}
+        header={
+          <span className="flex items-center gap-2 font-semibold">
+            <img src="/favicon.svg" alt="" className="h-7 w-7" />
+            Surveys
+          </span>
+        }
         footer={(collapsed) => (
           <button
             type="button"
@@ -87,6 +94,7 @@ function App() {
         {page === 'customers' && <CustomersPage />}
         {page === 'surveys' && <SurveysPage />}
         {page === 'questions' && <QuestionsPage />}
+        {page === 'roles' && <RolesPage />}
       </main>
     </div>
   )
