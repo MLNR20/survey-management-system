@@ -98,3 +98,27 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* The browser draws a shadow under a native dropdown list that CSS cannot reach, so selects use
+   the styleable version where it exists (Chromium). Other browsers keep their native list. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  ::picker(select) {
+    box-shadow: none;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px;
+    background: #fff;
+    max-height: 15rem;
+    overflow-y: auto;
+  }
+
+  select option {
+    border-radius: 4px;
+    padding: 4px 8px;
+  }
+}
