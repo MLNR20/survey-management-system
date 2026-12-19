@@ -76,11 +76,14 @@ export function chainValidators(head: StringValidator, ...rest: StringValidator[
   return head;
 }
 
-/** First/last name: required -> letters and digits only -> 2 to 255 characters. */
-export const personNameValidator = (label: string): StringValidator =>
+/** Required -> letters and digits only (no special characters) -> `min` to `max` characters. */
+export const alphanumericValidator = (label: string, max = 255, min = 2): StringValidator =>
   chainValidators(
     new RequiredValidator(label),
     new AlphanumericValidator(label),
-    new MinLengthValidator(label, 2),
-    new MaxLengthValidator(label, 255),
+    new MinLengthValidator(label, min),
+    new MaxLengthValidator(label, max),
   );
+
+/** First/last name: letters and digits only, 2 to 255 characters. */
+export const personNameValidator = (label: string): StringValidator => alphanumericValidator(label);

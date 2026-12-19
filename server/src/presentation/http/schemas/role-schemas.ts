@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { alphanumericText } from "./common-schemas.js";
 
 export const roleBodySchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100, "Name must be at most 100 characters"),
+  // Letters and digits only, at least 2 characters.
+  name: alphanumericText("Name", 100),
   // A blank description is stored as null.
   description: z
     .string()

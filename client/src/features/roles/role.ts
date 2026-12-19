@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { alphanumericName } from '../../lib/validation.ts'
 
 export const roleSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
+  name: alphanumericName('Name', 100),
   description: z.string().trim().max(500, 'Description must be at most 500 characters').default(''),
 })
 

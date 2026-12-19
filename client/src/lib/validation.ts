@@ -53,17 +53,17 @@ export function validate<T>(schema: ZodType<T>, values: unknown): ValidationResu
 /* ---------- Reusable field rules ---------- */
 
 /**
- * First/last name: letters and digits only, 2-255 characters.
- * Mirrors the server's name validation chain.
+ * Short text with no special characters: letters and digits only, 2 to `max` characters.
+ * Mirrors the server's validation chain (used for first/last names and role names).
  */
-export const alphanumericName = (label: string) =>
+export const alphanumericName = (label: string, max = 255) =>
   z
     .string()
     .trim()
     .min(1, `${label} is required`)
     .regex(/^[A-Za-z0-9]+$/, `${label} can only contain letters (A-Z) and digits (0-9)`)
     .min(2, `${label} must be at least 2 characters`)
-    .max(255, `${label} must be at most 255 characters`)
+    .max(max, `${label} must be at most ${max} characters`)
 
 /**
  * A properly formed address: one @, a dotted domain with a 2+ letter TLD,
