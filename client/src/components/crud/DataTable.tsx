@@ -49,6 +49,7 @@ interface DataTableProps<T extends RowData & { id: number }> {
   searchPlaceholder?: string
   pageSize?: number
   /** Adds an Actions column when any handler is given. */
+  onView?: (row: T) => void
   onEdit?: (row: T) => void
   onSoftDelete?: (row: T) => void
   onDelete?: (row: T) => void
@@ -70,6 +71,7 @@ export function DataTable<T extends RowData & { id: number }>({
   searchable = true,
   searchPlaceholder = 'Search…',
   pageSize = 10,
+  onView,
   onEdit,
   onSoftDelete,
   onDelete,
@@ -78,13 +80,18 @@ export function DataTable<T extends RowData & { id: number }>({
   const [globalFilter, setGlobalFilter] = useState('')
 
   const allColumns = useMemo<DataTableColumn<T>[]>(() => {
-    if (!onEdit && !onSoftDelete && !onDelete) return columns
+    if (!onView && !onEdit && !onSoftDelete && !onDelete) return columns
     const actions: DataTableColumn<T> = {
       id: 'actions',
       header: 'Actions',
       enableSorting: false,
       cell: ({ row }) => (
         <div className="flex gap-2">
+          {onView && (
+            <button type="button" className={buttonClass} onClick={() => onView(row.original)}>
+              View
+            </button>
+          )}
           {onEdit && (
             <button type="button" className={buttonClass} onClick={() => onEdit(row.original)}>
               Edit
@@ -112,7 +119,7 @@ export function DataTable<T extends RowData & { id: number }>({
       ),
     }
     return [...columns, actions]
-  }, [columns, onEdit, onSoftDelete, onDelete])
+  }, [columns, onView, onEdit, onSoftDelete, onDelete])
 
   const table = useTable({
     features,

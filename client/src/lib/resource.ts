@@ -7,6 +7,7 @@ export interface Entity {
 
 export interface Resource<T extends Entity, TInput> {
   list: () => Promise<T[]>
+  get: (id: number) => Promise<T>
   create: (input: TInput) => Promise<T>
   update: (id: number, input: TInput) => Promise<T>
   remove: (id: number) => Promise<void>
@@ -42,6 +43,7 @@ export function getErrorMessage(error: unknown): string {
 /**
  * REST client for one resource. Expects:
  *   GET    /{path}      -> T[]
+ *   GET    /{path}/:id  -> T
  *   POST   /{path}      -> T
  *   PUT    /{path}/:id  -> T
  *   DELETE /{path}/:id  -> 204 / empty
@@ -51,6 +53,7 @@ export function createResource<T extends Entity, TInput = Omit<T, keyof Entity>>
 ): Resource<T, TInput> {
   return {
     list: async () => (await api.get<T[]>(path)).data,
+    get: async (id) => (await api.get<T>(`${path}/${id}`)).data,
     create: async (input) => (await api.post<T>(path, input)).data,
     update: async (id, input) => (await api.put<T>(`${path}/${id}`, input)).data,
     remove: async (id) => {

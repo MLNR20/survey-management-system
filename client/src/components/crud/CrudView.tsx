@@ -28,6 +28,8 @@ interface CrudViewProps<T extends Entity & RowData, TInput extends object> {
    * "Delete" still calls `resource.remove`.
    */
   softRemove?: (id: number) => Promise<void>
+  /** Adds a "View" action. Keep the function referentially stable (e.g. `useCallback`). */
+  onView?: (item: T) => void
 }
 
 type Mode =
@@ -52,6 +54,7 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
   createDefaults,
   reloadOnSave,
   softRemove: softRemoveRequest,
+  onView,
 }: CrudViewProps<T, TInput>) {
   const { items, loading, error, reload, create, update, remove, softRemove } = useCrud(resource)
   const [mode, setMode] = useState<Mode>({ kind: 'closed' })
@@ -107,6 +110,7 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
         loading={loading}
         emptyMessage={`No ${noun}s yet.`}
         searchPlaceholder={`Search ${noun}s…`}
+        onView={onView}
         onEdit={handlers.onEdit}
         onSoftDelete={softRemoveRequest ? handlers.onSoftDelete : undefined}
         onDelete={handlers.onDelete}
