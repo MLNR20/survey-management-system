@@ -1,11 +1,6 @@
 import type { CountRepository } from "../../domain/repositories/count-repository.js";
+import type { AverageResponsesDto } from "../dtos/survey-dto.js";
 
-export interface AverageResponsesPerSurvey {
-  surveyCount: number;
-  responseCount: number;
-  /** responseCount / surveyCount, unrounded; 0 while there are no surveys. */
-  average: number;
-}
 
 /** Surveys without responses count towards the average too. */
 export class GetAverageResponsesPerSurvey {
@@ -14,7 +9,7 @@ export class GetAverageResponsesPerSurvey {
     private readonly responses: CountRepository,
   ) {}
 
-  async execute(): Promise<AverageResponsesPerSurvey> {
+  async execute(): Promise<AverageResponsesDto> {
     const [surveyCount, responseCount] = await Promise.all([
       this.surveys.count(),
       this.responses.count(),

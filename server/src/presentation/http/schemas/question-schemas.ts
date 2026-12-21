@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { QuestionRequestDto } from "../../../application/dtos/question-dto.js";
 import { MAX_CHOICES, MIN_CHOICES, type QuestionCategory } from "../../../domain/entities/survey.js";
 
 export const questionCategorySchema = z.enum([
@@ -44,4 +45,4 @@ export const questionBodySchema = z
     position: z.number().int().min(0).default(0),
   })
   .superRefine(checkChoices)
-  .transform(dropUnusedChoices);
+  .transform(dropUnusedChoices) satisfies z.ZodType<QuestionRequestDto>;

@@ -1,4 +1,8 @@
 import type { Request, Response } from "express";
+import type {
+  CreateSurveyRequestDto,
+  UpdateSurveyRequestDto,
+} from "../../../application/dtos/survey-dto.js";
 import type { CreateSurvey } from "../../../application/use-cases/create-survey.js";
 import type { DeleteSurvey } from "../../../application/use-cases/delete-survey.js";
 import type { GetAverageResponsesPerSurvey } from "../../../application/use-cases/get-average-responses-per-survey.js";
@@ -7,7 +11,6 @@ import type { ListSurveys } from "../../../application/use-cases/list-surveys.js
 import type { UpdateSurvey } from "../../../application/use-cases/update-survey.js";
 import { validated } from "../middleware/validate.js";
 import type { IdParams } from "../schemas/common-schemas.js";
-import type { CreateSurveyInput, UpdateSurveyInput } from "../schemas/survey-schemas.js";
 
 /** Handlers rely on the `validate` middleware in the routes; they never parse the raw request. */
 export class SurveyController {
@@ -34,12 +37,12 @@ export class SurveyController {
   };
 
   create = async (_req: Request, res: Response) => {
-    const { body } = validated<{ body: CreateSurveyInput }>(res);
+    const { body } = validated<{ body: CreateSurveyRequestDto }>(res);
     res.status(201).json(await this.createSurvey.execute(body));
   };
 
   update = async (_req: Request, res: Response) => {
-    const { params, body } = validated<{ params: IdParams; body: UpdateSurveyInput }>(res);
+    const { params, body } = validated<{ params: IdParams; body: UpdateSurveyRequestDto }>(res);
     res.json(await this.updateSurvey.execute(params.id, body));
   };
 

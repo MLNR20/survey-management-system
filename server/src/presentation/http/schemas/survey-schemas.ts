@@ -1,4 +1,8 @@
 import { z } from "zod";
+import type {
+  CreateSurveyRequestDto,
+  UpdateSurveyRequestDto,
+} from "../../../application/dtos/survey-dto.js";
 import {
   checkChoices,
   choicesSchema,
@@ -10,9 +14,7 @@ export const updateSurveySchema = z.object({
   title: z.string().trim().min(1).max(200),
   subheader: z.string().trim().max(2000).nullish().transform((v) => (v ? v : null)),
   isActive: z.boolean().default(true),
-});
-
-export type UpdateSurveyInput = z.output<typeof updateSurveySchema>;
+}) satisfies z.ZodType<UpdateSurveyRequestDto>;
 
 export const createSurveySchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -32,6 +34,4 @@ export const createSurveySchema = z.object({
     )
     .max(1, "A survey can have only one active question")
     .default([]),
-});
-
-export type CreateSurveyInput = z.output<typeof createSurveySchema>;
+}) satisfies z.ZodType<CreateSurveyRequestDto>;

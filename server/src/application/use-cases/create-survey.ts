@@ -1,10 +1,10 @@
-import type { NewSurvey, Survey } from "../../domain/entities/survey.js";
 import type { SurveyRepository } from "../../domain/repositories/survey-repository.js";
+import { toSurveyDto, type CreateSurveyRequestDto, type SurveyDto } from "../dtos/survey-dto.js";
 
 export class CreateSurvey {
   constructor(private readonly surveys: SurveyRepository) {}
 
-  execute(input: NewSurvey): Promise<Survey> {
-    return this.surveys.create(input);
+  async execute(request: CreateSurveyRequestDto): Promise<SurveyDto> {
+    return toSurveyDto(await this.surveys.create(request));
   }
 }
