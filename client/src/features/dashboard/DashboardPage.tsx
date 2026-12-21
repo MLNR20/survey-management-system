@@ -5,12 +5,14 @@ import { api, getErrorMessage } from '../../lib/resource.ts'
 
 type Health = { status: string; database: string }
 
-type CountState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; count: number }
+type MetricState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; value: string }
 
 interface CardConfig {
   id: string
   label: string
   path: string
+  /** Turns the response body of `path` into the figure shown on the card. */
+  read: (data: never) => string
   icon: ReactNode
   /** Page to open on click. Omit when the entity has no page yet. */
   target?: string
@@ -22,11 +24,17 @@ const svg = (children: ReactNode) => (
   </svg>
 )
 
+const readCount = ({ count }: { count: number }) => String(count)
+
+const readAverage = ({ average }: { average: number }) =>
+  average.toLocaleString(undefined, { maximumFractionDigits: 2 })
+
 const CARDS: CardConfig[] = [
   {
     id: 'customers',
     label: 'Customers',
     path: '/counts/customers',
+    read: readCount,
     target: 'customers',
     icon: svg(
       <>
@@ -40,6 +48,7 @@ const CARDS: CardConfig[] = [
     id: 'questions',
     label: 'Questions',
     path: '/counts/questions',
+    read: readCount,
     target: 'questions',
     icon: svg(
       <>
@@ -52,6 +61,7 @@ const CARDS: CardConfig[] = [
     id: 'surveys',
     label: 'Surveys',
     path: '/counts/surveys',
+    read: readCount,
     target: 'surveys',
     icon: svg(
       <>
@@ -61,17 +71,25 @@ const CARDS: CardConfig[] = [
       </>,
     ),
   },
+  {
+    id: 'average-responses',
+    label: 'Avg. responses per survey',
+    path: '/surveys/average-responses',
+    read: readAverage,
+    target: 'surveys',
+    icon: svg(<path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8" />),
+  },
 ]
 
-function useCount(path: string): CountState {
-  const [state, setState] = useState<CountState>({ status: 'loading' })
+function useMetric({ path, read }: CardConfig): MetricState {
+  const [state, setState] = useState<MetricState>({ status: 'loading' })
 
   useEffect(() => {
     let cancelled = false
     api
-      .get<{ count: number }>(path)
+      .get<never>(path)
       .then((res) => {
-        if (!cancelled) setState({ status: 'ready', count: res.data.count })
+        if (!cancelled) setState({ status: 'ready', value: read(res.data) })
       })
       .catch((e: unknown) => {
         if (!cancelled) setState({ status: 'error', message: getErrorMessage(e) })
@@ -79,21 +97,21 @@ function useCount(path: string): CountState {
     return () => {
       cancelled = true
     }
-  }, [path])
+  }, [path, read])
 
   return state
 }
 
 function StatCard({ card, onNavigate }: { card: CardConfig; onNavigate: (page: string) => void }) {
-  const count = useCount(card.path)
+  const metric = useMetric(card)
   const { target } = card
 
   return (
     <IconCard
       icon={card.icon}
       label={card.label}
-      value={count.status === 'ready' ? count.count : count.status === 'loading' ? '…' : '–'}
-      error={count.status === 'error' ? count.message : undefined}
+      value={metric.status === 'ready' ? metric.value : metric.status === 'loading' ? '…' : '–'}
+      error={metric.status === 'error' ? metric.message : undefined}
       onClick={target ? () => onNavigate(target) : undefined}
     />
   )
@@ -124,7 +142,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: string) => vo
   const apiStatus = useApiStatus()
   return (
     <PageLayout title="Dashboard" subheader="An overview of your customers, questions and surveys.">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {CARDS.map((card) => (
           <StatCard key={card.id} card={card} onNavigate={onNavigate} />
         ))}

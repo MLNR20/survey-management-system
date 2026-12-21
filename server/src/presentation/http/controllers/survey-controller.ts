@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type { CreateSurvey } from "../../../application/use-cases/create-survey.js";
 import type { DeleteSurvey } from "../../../application/use-cases/delete-survey.js";
+import type { GetAverageResponsesPerSurvey } from "../../../application/use-cases/get-average-responses-per-survey.js";
 import type { GetSurvey } from "../../../application/use-cases/get-survey.js";
 import type { ListSurveys } from "../../../application/use-cases/list-surveys.js";
 import type { UpdateSurvey } from "../../../application/use-cases/update-survey.js";
@@ -16,10 +17,15 @@ export class SurveyController {
     private readonly createSurvey: CreateSurvey,
     private readonly updateSurvey: UpdateSurvey,
     private readonly deleteSurvey: DeleteSurvey,
+    private readonly getAverageResponses: GetAverageResponsesPerSurvey,
   ) {}
 
   list = async (_req: Request, res: Response) => {
     res.json(await this.listSurveys.execute());
+  };
+
+  averageResponses = async (_req: Request, res: Response) => {
+    res.json(await this.getAverageResponses.execute());
   };
 
   get = async (_req: Request, res: Response) => {
