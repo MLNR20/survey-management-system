@@ -26,11 +26,11 @@ To add a feature: define the entity and repository port in `domain/`, write use 
 `GET /api/pages/:model` returns one page of `customers`, `questions`, `surveys` or `roles`:
 
 ```
-GET /api/pages/customers?search=ada&page=2&pageSize=25
+GET /api/pages/customers?search=ada&sort=lastName&order=desc&page=2&pageSize=25
 -> { "items": [...], "page": 2, "pageSize": 25, "total": 40, "totalPages": 2 }
 ```
 
-`page` defaults to 1, `pageSize` to 10 (at most 100). A search ignores case, and every word must match one of the model's text columns. To page another model, register a `PrismaPageRepository` for it in `server/src/container.ts`.
+`page` defaults to 1, `pageSize` to 10 (at most 100). A search ignores case, and every word must match one of the model's text columns. `sort` names one of the model's sortable columns and `order` is `asc` (default) or `desc`. The tables in the client use this endpoint. To page another model, register a `PrismaPageRepository` for it in `server/src/container.ts`.
 
 ## Rate limiting
 

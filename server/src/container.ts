@@ -77,20 +77,24 @@ export function buildDependencies(): AppDependencies {
     }),
   );
 
-  // Each filter and ordering matches what that model's list endpoint returns.
+  // Each filter and default ordering matches what that model's list endpoint returns.
   const pageController = new PageController(
     new PaginationServiceImpl({
-      customers: new PrismaPageRepository<Customer, Prisma.CustomerWhereInput>({
-        findMany: (args) => prisma.customer.findMany({ ...args, orderBy: { id: "asc" } }),
+      customers: new PrismaPageRepository<Customer, Prisma.CustomerWhereInput, Prisma.CustomerOrderByWithRelationInput>({
+        findMany: (args) => prisma.customer.findMany(args),
         count: (args) => prisma.customer.count(args),
         searchFields: ["firstName", "lastName", "zipCode", "state"],
+        sortFields: ["firstName", "lastName", "zipCode", "state", "createdAt"],
+        defaultOrder: [{ id: "asc" }],
         where: { isActive: true },
       }),
       questions: mapPage(
-        new PrismaPageRepository<Question, Prisma.QuestionWhereInput>({
-          findMany: (args) => prisma.question.findMany({ ...args, orderBy: { id: "asc" } }),
+        new PrismaPageRepository<Question, Prisma.QuestionWhereInput, Prisma.QuestionOrderByWithRelationInput>({
+          findMany: (args) => prisma.question.findMany(args),
           count: (args) => prisma.question.count(args),
           searchFields: ["title"],
+          sortFields: ["title", "surveyId", "position", "category", "required"],
+          defaultOrder: [{ id: "asc" }],
           where: { isDeleted: false },
         }),
         toQuestionDto,
@@ -98,24 +102,23 @@ export function buildDependencies(): AppDependencies {
       surveys: mapPage(
         new PrismaPageRepository<
           Prisma.SurveyGetPayload<{ include: typeof withCounts }>,
-          Prisma.SurveyWhereInput
+          Prisma.SurveyWhereInput,
+          Prisma.SurveyOrderByWithRelationInput
         >({
-          findMany: (args) =>
-            prisma.survey.findMany({
-              ...args,
-              // The id breaks ties, so that a survey never shows up on two pages.
-              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-              include: withCounts,
-            }),
+          findMany: (args) => prisma.survey.findMany({ ...args, include: withCounts }),
           count: (args) => prisma.survey.count(args),
           searchFields: ["title", "subheader"],
+          sortFields: ["title", "subheader", "isActive", "createdAt"],
+          defaultOrder: [{ createdAt: "desc" }, { id: "desc" }],
         }),
         (row) => toSurveySummaryDto(toSummary(row)),
       ),
-      roles: new PrismaPageRepository<Role, Prisma.RoleWhereInput>({
-        findMany: (args) => prisma.role.findMany({ ...args, orderBy: { id: "asc" } }),
+      roles: new PrismaPageRepository<Role, Prisma.RoleWhereInput, Prisma.RoleOrderByWithRelationInput>({
+        findMany: (args) => prisma.role.findMany(args),
         count: (args) => prisma.role.count(args),
         searchFields: ["name", "description"],
+        sortFields: ["name", "description", "createdAt", "updatedAt"],
+        defaultOrder: [{ id: "asc" }],
         where: { isDeleted: false },
       }),
     }),

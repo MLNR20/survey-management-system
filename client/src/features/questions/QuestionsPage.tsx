@@ -27,8 +27,9 @@ const columns: DataTableColumn<Question>[] = [
   {
     id: 'options',
     header: 'Choices',
-    // A string accessor keeps the choices searchable and sortable.
     accessorFn: (question) => question.options.join(', '),
+    // The server cannot order rows by a list.
+    enableSorting: false,
     cell: ({ row }) =>
       row.original.options.length === 0 ? (
         '—'
@@ -79,8 +80,6 @@ export function QuestionsPage() {
       columns={columns}
       fields={fields}
       schema={questionSchema}
-      // Saving a question soft deletes the survey's previous one, so refetch the list.
-      reloadOnSave
     />
   )
 }

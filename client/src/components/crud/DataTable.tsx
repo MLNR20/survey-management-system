@@ -1,45 +1,30 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  columnFilteringFeature,
-  createFilteredRowModel,
-  createPaginatedRowModel,
-  createSortedRowModel,
-  filterFn_includesString,
-  globalFilteringFeature,
-  rowPaginationFeature,
   rowSortingFeature,
-  sortFn_alphanumeric,
-  sortFn_basic,
-  sortFn_datetime,
-  sortFn_text,
   tableFeatures,
   useTable,
   type ColumnDef,
   type RowData,
+  type SortingState,
+  type Updater,
 } from '@tanstack/react-table'
+import type { PageQuery } from '../../lib/resource.ts'
 
 // Features must be created once at module scope (TanStack Table v9).
-const features = tableFeatures({
-  columnFilteringFeature,
-  globalFilteringFeature,
-  rowSortingFeature,
-  rowPaginationFeature,
-  filteredRowModel: createFilteredRowModel(),
-  sortedRowModel: createSortedRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
-  filterFns: { includesString: filterFn_includesString },
-  sortFns: {
-    alphanumeric: sortFn_alphanumeric,
-    basic: sortFn_basic,
-    datetime: sortFn_datetime,
-    text: sortFn_text,
-  },
-})
+// The server searches, sorts and pages; the table only keeps track of the sorted column.
+const features = tableFeatures({ rowSortingFeature })
 
 export type DataTableColumn<T extends RowData> = ColumnDef<typeof features, T>
 
 interface DataTableProps<T extends RowData & { id: number }> {
+  /** The rows of the current page only. */
   data: T[]
+  query: PageQuery
+  /** Matching rows across every page. */
+  total: number
+  totalPages: number
+  /** Keep this referentially stable. A change without a `page` goes back to the first one. */
+  onQueryChange: (changes: Partial<PageQuery>) => void
   columns: DataTableColumn<T>[]
   loading?: boolean
   /** Shown instead of the rows when `data` is empty. */
@@ -47,7 +32,6 @@ interface DataTableProps<T extends RowData & { id: number }> {
   /** Show the search box. Defaults to true. */
   searchable?: boolean
   searchPlaceholder?: string
-  pageSize?: number
   /** Adds an Actions column when any handler is given. */
   onView?: (row: T) => void
   onEdit?: (row: T) => void
@@ -58,6 +42,8 @@ interface DataTableProps<T extends RowData & { id: number }> {
 }
 
 const PAGE_SIZES = [5, 10, 25, 50]
+/** How long to wait after the last keystroke before searching. */
+const SEARCH_DELAY_MS = 300
 
 const buttonClass =
   'rounded-md border border-slate-300 px-3 py-1 text-sm transition-colors hover:bg-slate-100 ' +
@@ -65,19 +51,36 @@ const buttonClass =
 
 export function DataTable<T extends RowData & { id: number }>({
   data,
+  query,
+  total,
+  totalPages,
+  onQueryChange,
   columns,
   loading = false,
   emptyMessage = 'No records found.',
   searchable = true,
   searchPlaceholder = 'Search…',
-  pageSize = 10,
   onView,
   onEdit,
   onSoftDelete,
   onDelete,
   toolbar,
 }: DataTableProps<T>) {
-  const [globalFilter, setGlobalFilter] = useState('')
+  const { page, pageSize, search, sort, order } = query
+  const [searchText, setSearchText] = useState(search)
+
+  useEffect(() => {
+    if (searchText === search) return
+    const timer = setTimeout(() => onQueryChange({ search: searchText }), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [searchText, search, onQueryChange])
+
+  const sorting: SortingState = sort ? [{ id: sort, desc: order === 'desc' }] : []
+  const changeSorting = (updater: Updater<SortingState>) => {
+    const next = typeof updater === 'function' ? updater(sorting) : updater
+    const column = next[0]
+    onQueryChange({ sort: column?.id, order: column ? (column.desc ? 'desc' : 'asc') : undefined })
+  }
 
   const allColumns = useMemo<DataTableColumn<T>[]>(() => {
     if (!onView && !onEdit && !onSoftDelete && !onDelete) return columns
@@ -126,17 +129,15 @@ export function DataTable<T extends RowData & { id: number }>({
     columns: allColumns,
     data,
     getRowId: (row) => String(row.id),
-    globalFilterFn: 'includesString',
-    state: { globalFilter },
-    onGlobalFilterChange: setGlobalFilter,
-    initialState: { pagination: { pageIndex: 0, pageSize } },
+    manualSorting: true,
+    enableMultiSort: false,
+    state: { sorting },
+    onSortingChange: changeSorting,
   })
 
   const rows = table.getRowModel().rows
-  const { pageIndex, pageSize: currentPageSize } = table.state.pagination
-  const total = table.getFilteredRowModel().rows.length
-  const from = total === 0 ? 0 : pageIndex * currentPageSize + 1
-  const to = Math.min((pageIndex + 1) * currentPageSize, total)
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1
+  const to = Math.min(page * pageSize, total)
 
   return (
     <div className="flex flex-col gap-3">
@@ -145,11 +146,9 @@ export function DataTable<T extends RowData & { id: number }>({
           {searchable ? (
             <input
               type="search"
-              value={globalFilter}
-              onChange={(e) => {
-                setGlobalFilter(e.target.value)
-                table.setPageIndex(0)
-              }}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              maxLength={100}
               placeholder={searchPlaceholder}
               aria-label="Search"
               className="w-full max-w-xs rounded-md border border-slate-300 bg-transparent px-3 py-2 text-sm dark:border-slate-700"
@@ -234,8 +233,8 @@ export function DataTable<T extends RowData & { id: number }>({
           <label className="flex items-center gap-2">
             Rows
             <select
-              value={currentPageSize}
-              onChange={(e) => table.setPageSize(Number(e.target.value))}
+              value={pageSize}
+              onChange={(e) => onQueryChange({ pageSize: Number(e.target.value) })}
               className="rounded-md border border-slate-300 bg-transparent px-2 py-1 dark:border-slate-700"
             >
               {PAGE_SIZES.map((size) => (
@@ -248,19 +247,19 @@ export function DataTable<T extends RowData & { id: number }>({
           <button
             type="button"
             className={buttonClass}
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
+            onClick={() => onQueryChange({ page: page - 1 })}
+            disabled={page <= 1}
           >
             Previous
           </button>
           <span>
-            Page {pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+            Page {page} of {Math.max(totalPages, 1)}
           </span>
           <button
             type="button"
             className={buttonClass}
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
+            onClick={() => onQueryChange({ page: page + 1 })}
+            disabled={page >= totalPages}
           >
             Next
           </button>

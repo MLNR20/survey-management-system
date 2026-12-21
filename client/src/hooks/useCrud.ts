@@ -1,71 +1,103 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getErrorMessage, type Entity, type Resource } from '../lib/resource.ts'
+import { getErrorMessage, type Entity, type Page, type PageQuery, type Resource } from '../lib/resource.ts'
 
+const FIRST_PAGE: PageQuery = { page: 1, pageSize: 10, search: '' }
+
+/**
+ * One page of a resource, searched and sorted by the server, plus the mutations. Every mutation
+ * refetches the page, since it can change which rows belong on it.
+ */
 export function useCrud<T extends Entity, TInput>(resource: Resource<T, TInput>) {
-  const [items, setItems] = useState<T[]>([])
+  const [query, setQuery] = useState<PageQuery>(FIRST_PAGE)
+  const [data, setData] = useState<Page<T>>({ ...FIRST_PAGE, items: [], total: 0, totalPages: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // Bumping this re-runs the load effect (used by `reload`).
+  // Bumping this re-runs the load effect without changing the query.
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     resource
-      .list()
-      .then((data) => {
-        if (!cancelled) {
-          setItems(data)
-          setError(null)
+      .page(query)
+      .then((result) => {
+        if (cancelled) return
+        // The page emptied, e.g. its last row was deleted: go back to the last one that exists.
+        if (result.items.length === 0 && result.page > 1) {
+          setQuery((q) => ({ ...q, page: Math.max(result.totalPages, 1) }))
+          return
         }
+        setData(result)
+        setError(null)
+        setLoading(false)
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(getErrorMessage(e))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (cancelled) return
+        setError(getErrorMessage(e))
+        setLoading(false)
       })
     return () => {
       cancelled = true
     }
-  }, [resource, reloadKey])
+  }, [resource, query, reloadKey])
+
+  /** Changes the search, sort or page size from the first page, unless a page is given. */
+  const changeQuery = useCallback((changes: Partial<PageQuery>) => {
+    setQuery((q) => ({ ...q, page: 1, ...changes }))
+  }, [])
+
+  const refresh = useCallback(() => setReloadKey((k) => k + 1), [])
 
   const reload = useCallback(() => {
     setLoading(true)
-    setReloadKey((k) => k + 1)
-  }, [])
+    refresh()
+  }, [refresh])
 
   // Mutations throw so the caller (the form) can show the error inline.
   const create = useCallback(
     async (input: TInput) => {
-      const created = await resource.create(input)
-      setItems((prev) => [...prev, created])
-      return created
+      await resource.create(input)
+      refresh()
     },
-    [resource],
+    [resource, refresh],
   )
 
   const update = useCallback(
     async (id: number, input: TInput) => {
-      const updated = await resource.update(id, input)
-      setItems((prev) => prev.map((i) => (i.id === id ? updated : i)))
-      return updated
+      await resource.update(id, input)
+      refresh()
     },
-    [resource],
+    [resource, refresh],
   )
 
   const remove = useCallback(
     async (id: number) => {
       await resource.remove(id)
-      setItems((prev) => prev.filter((i) => i.id !== id))
+      refresh()
     },
-    [resource],
+    [resource, refresh],
   )
 
   /** Runs a delete that keeps the row on the server, then drops it from the list. */
-  const softRemove = useCallback(async (id: number, run: (id: number) => Promise<void>) => {
-    await run(id)
-    setItems((prev) => prev.filter((i) => i.id !== id))
-  }, [])
+  const softRemove = useCallback(
+    async (id: number, run: (id: number) => Promise<void>) => {
+      await run(id)
+      refresh()
+    },
+    [refresh],
+  )
 
-  return { items, loading, error, reload, create, update, remove, softRemove }
+  return {
+    items: data.items,
+    total: data.total,
+    totalPages: data.totalPages,
+    query,
+    changeQuery,
+    loading,
+    error,
+    reload,
+    create,
+    update,
+    remove,
+    softRemove,
+  }
 }

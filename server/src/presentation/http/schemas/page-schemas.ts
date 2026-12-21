@@ -12,4 +12,7 @@ export const pageQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
   search: z.string().trim().max(100).default(""),
+  // Each model accepts only its own sortable fields; the repository checks the name.
+  sort: z.string().max(50).default(""),
+  order: z.enum(["asc", "desc"]).default("asc"),
 }) satisfies z.ZodType<PageRequestDto>;

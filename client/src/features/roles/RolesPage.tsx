@@ -19,9 +19,8 @@ const formatDate = (iso: string) => new Date(iso).toLocaleString(undefined, { da
 const columns: DataTableColumn<Role>[] = [
   { accessorKey: 'name', header: 'Name' },
   { id: 'description', header: 'Description', accessorFn: (role) => role.description ?? '—' },
-  // The accessors stay ISO strings, which sort in date order; only the cells are formatted.
-  { accessorKey: 'updatedAt', header: 'Date updated', sortFn: 'basic', cell: ({ row }) => formatDate(row.original.updatedAt) },
-  { accessorKey: 'createdAt', header: 'Date created', sortFn: 'basic', cell: ({ row }) => formatDate(row.original.createdAt) },
+  { accessorKey: 'updatedAt', header: 'Date updated', cell: ({ row }) => formatDate(row.original.updatedAt) },
+  { accessorKey: 'createdAt', header: 'Date created', cell: ({ row }) => formatDate(row.original.createdAt) },
 ]
 
 const fields: FieldConfig<RoleInput>[] = [

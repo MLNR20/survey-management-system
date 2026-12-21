@@ -26,12 +26,15 @@ export class PaginationServiceImpl implements PaginationService {
     this.repositories = new Map(Object.entries(repositories));
   }
 
-  async paginate(model: string, { page, pageSize, search }: PageRequestDto): Promise<PageDto<unknown>> {
+  async paginate(model: string, request: PageRequestDto): Promise<PageDto<unknown>> {
+    const { page, pageSize, search, sort, order } = request;
     const repository = this.repositories.get(model);
     if (!repository) throw new NotFoundError(`Nothing to list for "${model}"`);
 
     const { items, total } = await repository.findPage({
       search,
+      sort,
+      order,
       skip: (page - 1) * pageSize,
       take: pageSize,
     });

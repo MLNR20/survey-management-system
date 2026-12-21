@@ -5,8 +5,28 @@ export interface Entity {
   id: number
 }
 
+/** Which rows of a resource to fetch. */
+export interface PageQuery {
+  /** Starts at 1. */
+  page: number
+  pageSize: number
+  search: string
+  /** Column to sort by; omit for the server's own order. */
+  sort?: string
+  order?: 'asc' | 'desc'
+}
+
+export interface Page<T> {
+  items: T[]
+  page: number
+  pageSize: number
+  /** Matching rows across every page. */
+  total: number
+  totalPages: number
+}
+
 export interface Resource<T extends Entity, TInput> {
-  list: () => Promise<T[]>
+  page: (query: PageQuery) => Promise<Page<T>>
   get: (id: number) => Promise<T>
   create: (input: TInput) => Promise<T>
   update: (id: number, input: TInput) => Promise<T>
@@ -42,7 +62,7 @@ export function getErrorMessage(error: unknown): string {
 
 /**
  * REST client for one resource. Expects:
- *   GET    /{path}      -> T[]
+ *   GET    /pages/{path}?page&pageSize&search&sort&order -> Page<T>
  *   GET    /{path}/:id  -> T
  *   POST   /{path}      -> T
  *   PUT    /{path}/:id  -> T
@@ -52,7 +72,7 @@ export function createResource<T extends Entity, TInput = Omit<T, keyof Entity>>
   path: string,
 ): Resource<T, TInput> {
   return {
-    list: async () => (await api.get<T[]>(path)).data,
+    page: async (query) => (await api.get<Page<T>>(`/pages${path}`, { params: query })).data,
     get: async (id) => (await api.get<T>(`${path}/${id}`)).data,
     create: async (input) => (await api.post<T>(path, input)).data,
     update: async (id, input) => (await api.put<T>(`${path}/${id}`, input)).data,

@@ -21,8 +21,6 @@ interface CrudViewProps<T extends Entity & RowData, TInput extends object> {
   schema: ZodType<TInput>
   /** Starting values for the "Add" form, e.g. `{ isActive: true }`. */
   createDefaults?: Partial<TInput>
-  /** Refetch the list after create/edit, for resources where saving one row changes others. */
-  reloadOnSave?: boolean
   /**
    * Adds a "Soft delete" action that hides a row but keeps it on the server.
    * "Delete" still calls `resource.remove`.
@@ -52,11 +50,11 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
   fields,
   schema,
   createDefaults,
-  reloadOnSave,
   softRemove: softRemoveRequest,
   onView,
 }: CrudViewProps<T, TInput>) {
-  const { items, loading, error, reload, create, update, remove, softRemove } = useCrud(resource)
+  const { items, total, totalPages, query, changeQuery, loading, error, reload, create, update, remove, softRemove } =
+    useCrud(resource)
   const [mode, setMode] = useState<Mode>({ kind: 'closed' })
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -106,6 +104,10 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
 
       <DataTable
         data={items}
+        query={query}
+        total={total}
+        totalPages={totalPages}
+        onQueryChange={changeQuery}
         columns={columns}
         loading={loading}
         emptyMessage={`No ${noun}s yet.`}
@@ -134,7 +136,6 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
           onCancel={close}
           onSubmit={async (values) => {
             await create(values)
-            if (reloadOnSave) reload()
             close()
           }}
         />
@@ -151,7 +152,6 @@ export function CrudView<T extends Entity & RowData, TInput extends object>({
             onCancel={close}
             onSubmit={async (values) => {
               await update(editing.id, values)
-              if (reloadOnSave) reload()
               close()
             }}
           />

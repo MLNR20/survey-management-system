@@ -17,7 +17,9 @@ const columns: DataTableColumn<Survey>[] = [
   {
     id: 'questions',
     header: 'Questions',
-    accessorFn: (row) => row.questionCount ?? row.questions?.length ?? 0,
+    accessorFn: (row) => row.questionCount ?? 0,
+    // The server cannot order by a count that leaves out soft-deleted questions.
+    enableSorting: false,
   },
   {
     accessorKey: 'isActive',

@@ -1,6 +1,11 @@
+export type SortOrder = "asc" | "desc";
+
 export interface PageQuery {
   /** Words to look for; blank matches everything. */
   search: string;
+  /** Field to sort by; blank keeps the model's own order. */
+  sort: string;
+  order: SortOrder;
   skip: number;
   take: number;
 }
