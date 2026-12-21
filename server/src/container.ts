@@ -1,6 +1,9 @@
 // Composition root: the only place that wires concrete implementations together.
 import { AuthServiceImpl } from "./application/services/auth-service.js";
 import { CountServiceImpl } from "./application/services/count-service.js";
+import { toQuestionDto } from "./application/dtos/question-dto.js";
+import { toSurveySummaryDto } from "./application/dtos/survey-dto.js";
+import { mapPage, PaginationServiceImpl } from "./application/services/pagination-service.js";
 import { CustomerServiceImpl } from "./application/services/customer-service.js";
 import { QuestionServiceImpl } from "./application/services/question-service.js";
 import { RoleServiceImpl } from "./application/services/role-service.js";
@@ -10,22 +13,32 @@ import { GetAverageResponsesPerSurvey } from "./application/use-cases/get-averag
 import { GetSurvey } from "./application/use-cases/get-survey.js";
 import { ListSurveys } from "./application/use-cases/list-surveys.js";
 import { UpdateSurvey } from "./application/use-cases/update-survey.js";
+import type { Customer } from "./domain/entities/customer.js";
+import type { Role } from "./domain/entities/role.js";
+import type { Question } from "./domain/entities/survey.js";
 import { env } from "./infrastructure/config/env.js";
 import { prisma } from "./infrastructure/database/prisma.js";
 import { JwtTokenService } from "./infrastructure/security/jwt-token-service.js";
 import { PrismaCountRepository } from "./infrastructure/repositories/prisma-count-repository.js";
+import { PrismaPageRepository } from "./infrastructure/repositories/prisma-page-repository.js";
 import { ScryptPasswordHasher } from "./infrastructure/security/scrypt-password-hasher.js";
 import { PrismaCustomerRepository } from "./infrastructure/repositories/prisma-customer-repository.js";
 import { PrismaQuestionRepository } from "./infrastructure/repositories/prisma-question-repository.js";
 import { PrismaRefreshTokenRepository } from "./infrastructure/repositories/prisma-refresh-token-repository.js";
 import { PrismaRoleRepository } from "./infrastructure/repositories/prisma-role-repository.js";
-import { PrismaSurveyRepository } from "./infrastructure/repositories/prisma-survey-repository.js";
+import {
+  PrismaSurveyRepository,
+  toSummary,
+  withCounts,
+} from "./infrastructure/repositories/prisma-survey-repository.js";
 import { PrismaUserRepository } from "./infrastructure/repositories/prisma-user-repository.js";
+import type { Prisma } from "../generated/prisma/client.js";
 import type { AppDependencies } from "./presentation/http/app.js";
 import { AuthController } from "./presentation/http/controllers/auth-controller.js";
 import { createAuthenticate } from "./presentation/http/middleware/authenticate.js";
 import { CountController } from "./presentation/http/controllers/count-controller.js";
 import { CrudController } from "./presentation/http/controllers/crud-controller.js";
+import { PageController } from "./presentation/http/controllers/page-controller.js";
 import { RoleController } from "./presentation/http/controllers/role-controller.js";
 import { SurveyController } from "./presentation/http/controllers/survey-controller.js";
 
@@ -64,6 +77,50 @@ export function buildDependencies(): AppDependencies {
     }),
   );
 
+  // Each filter and ordering matches what that model's list endpoint returns.
+  const pageController = new PageController(
+    new PaginationServiceImpl({
+      customers: new PrismaPageRepository<Customer, Prisma.CustomerWhereInput>({
+        findMany: (args) => prisma.customer.findMany({ ...args, orderBy: { id: "asc" } }),
+        count: (args) => prisma.customer.count(args),
+        searchFields: ["firstName", "lastName", "zipCode", "state"],
+        where: { isActive: true },
+      }),
+      questions: mapPage(
+        new PrismaPageRepository<Question, Prisma.QuestionWhereInput>({
+          findMany: (args) => prisma.question.findMany({ ...args, orderBy: { id: "asc" } }),
+          count: (args) => prisma.question.count(args),
+          searchFields: ["title"],
+          where: { isDeleted: false },
+        }),
+        toQuestionDto,
+      ),
+      surveys: mapPage(
+        new PrismaPageRepository<
+          Prisma.SurveyGetPayload<{ include: typeof withCounts }>,
+          Prisma.SurveyWhereInput
+        >({
+          findMany: (args) =>
+            prisma.survey.findMany({
+              ...args,
+              // The id breaks ties, so that a survey never shows up on two pages.
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              include: withCounts,
+            }),
+          count: (args) => prisma.survey.count(args),
+          searchFields: ["title", "subheader"],
+        }),
+        (row) => toSurveySummaryDto(toSummary(row)),
+      ),
+      roles: new PrismaPageRepository<Role, Prisma.RoleWhereInput>({
+        findMany: (args) => prisma.role.findMany({ ...args, orderBy: { id: "asc" } }),
+        count: (args) => prisma.role.count(args),
+        searchFields: ["name", "description"],
+        where: { isDeleted: false },
+      }),
+    }),
+  );
+
   const tokenService = new JwtTokenService({
     secret: env.JWT_ACCESS_SECRET,
     accessTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
@@ -89,6 +146,7 @@ export function buildDependencies(): AppDependencies {
     questionController,
     roleController,
     countController,
+    pageController,
     checkDatabase: async () => {
       await prisma.$queryRaw`SELECT 1`;
     },

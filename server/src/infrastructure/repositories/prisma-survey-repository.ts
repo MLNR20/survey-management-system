@@ -6,12 +6,12 @@ import { PrismaCrudRepository, type PrismaCrudDelegate } from "./prisma-crud-rep
 /** Leaves soft-deleted questions out of a survey's question list and count. */
 const activeQuestions = { where: { isDeleted: false } } as const;
 
-const withCounts = { _count: { select: { questions: activeQuestions, responses: true } } } as const;
+export const withCounts = { _count: { select: { questions: activeQuestions, responses: true } } } as const;
 const withQuestions = {
   questions: { ...activeQuestions, orderBy: { position: "asc" } },
 } as const;
 
-const toSummary = <T extends { _count: { questions: number; responses: number } }>({
+export const toSummary = <T extends { _count: { questions: number; responses: number } }>({
   _count,
   ...survey
 }: T) => ({ ...survey, questionCount: _count.questions, responseCount: _count.responses });

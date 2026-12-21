@@ -4,6 +4,7 @@ import type { RequestHandler } from "express";
 import type { AuthController } from "./controllers/auth-controller.js";
 import type { CountController } from "./controllers/count-controller.js";
 import type { CrudHandlers } from "./controllers/crud-controller.js";
+import type { PageController } from "./controllers/page-controller.js";
 import type { RoleController } from "./controllers/role-controller.js";
 import type { SurveyController } from "./controllers/survey-controller.js";
 import { errorHandler } from "./middleware/error-handler.js";
@@ -12,6 +13,7 @@ import { validatePersonNames } from "./middleware/validate-person-names.js";
 import { authRoutes } from "./routes/auth-routes.js";
 import { countRoutes } from "./routes/count-routes.js";
 import { crudRoutes } from "./routes/crud-routes.js";
+import { pageRoutes } from "./routes/page-routes.js";
 import { roleRoutes } from "./routes/role-routes.js";
 import { surveyRoutes } from "./routes/survey-routes.js";
 import { customerBodySchema } from "./schemas/customer-schemas.js";
@@ -26,6 +28,7 @@ export interface AppDependencies {
   questionController: CrudHandlers;
   roleController: RoleController;
   countController: CountController;
+  pageController: PageController;
   authController: AuthController;
   /** Guards a route/router behind a valid bearer access token. */
   authenticate: RequestHandler;
@@ -62,6 +65,7 @@ export function createApp(deps: AppDependencies) {
   app.use("/api/questions", crudRoutes(deps.questionController, questionBodySchema));
   app.use("/api/roles", roleRoutes(deps.roleController));
   app.use("/api/counts", countRoutes(deps.countController));
+  app.use("/api/pages", pageRoutes(deps.pageController));
 
   app.use(errorHandler);
   return app;
