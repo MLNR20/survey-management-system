@@ -16,24 +16,28 @@ const icon = (d: string) => (
   </svg>
 )
 
-const NAV: { id: Page; label: string; icon: ReactNode }[] = [
+// Listed in sidebar order: entries of one section must sit next to each other.
+const NAV: { id: Page; label: string; section?: string; icon: ReactNode }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: icon('M3 12l9-9 9 9M5 10v10h14V10') },
-  {
-    id: 'customers',
-    label: 'Customers',
-    icon: icon('M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 11a4 4 0 100-8 4 4 0 000 8z'),
-  },
   {
     id: 'surveys',
     label: 'Surveys',
+    section: 'Survey builder',
     icon: icon('M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 3h6v4H9zM9 12l2 2 4-4M9 17h6'),
   },
   {
     id: 'questions',
     label: 'Questions',
+    section: 'Survey builder',
     icon: icon('M12 22a10 10 0 100-20 10 10 0 000 20zM9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01'),
   },
-  { id: 'roles', label: 'Roles', icon: icon('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z') },
+  {
+    id: 'customers',
+    label: 'Customers',
+    section: 'Management',
+    icon: icon('M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M10 11a4 4 0 100-8 4 4 0 000 8z'),
+  },
+  { id: 'roles', label: 'Roles', section: 'Management', icon: icon('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z') },
 ]
 
 const isPage = (value: string): value is Page => NAV.some((n) => n.id === value)

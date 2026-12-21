@@ -6,6 +6,8 @@ export interface SidebarItem {
   label: string
   /** Any node, e.g. an inline SVG or an icon-library component. Shown when collapsed. */
   icon?: ReactNode
+  /** Heading the item is listed under. Neighbouring items with the same one share it. */
+  section?: string
   /** Renders the item as a link. Without it the item renders as a button. */
   href?: string
   onClick?: () => void
@@ -94,6 +96,17 @@ function SidebarEntry({ item, collapsed }: { item: SidebarItem; collapsed: boole
   )
 }
 
+/** Splits the items into runs that share a section, keeping their order. */
+function groupBySection(items: SidebarItem[]) {
+  const groups: { section?: string; items: SidebarItem[] }[] = []
+  for (const item of items) {
+    const last = groups[groups.length - 1]
+    if (last && last.section === item.section) last.items.push(item)
+    else groups.push({ section: item.section, items: [item] })
+  }
+  return groups
+}
+
 export function Sidebar({
   items,
   header,
@@ -139,13 +152,29 @@ export function Sidebar({
       </div>
 
       <nav aria-label={ariaLabel} className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-2">
-        <ul className="flex flex-col gap-1">
-          {items.map((item) => (
-            <li key={item.id}>
-              <SidebarEntry item={item} collapsed={collapsed} />
-            </li>
-          ))}
-        </ul>
+        {groupBySection(items).map(({ section, items: sectionItems }, index) => (
+          <div key={sectionItems[0].id} className={index > 0 ? 'mt-4' : ''}>
+            {/* The list carries the name, so the visible heading is hidden from screen readers. */}
+            {section &&
+              (collapsed ? (
+                <div aria-hidden="true" className="mx-2 mb-4 border-t border-slate-200 dark:border-slate-800" />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="truncate px-3 pb-1 text-left text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500"
+                >
+                  {section}
+                </div>
+              ))}
+            <ul aria-label={section} className="flex flex-col gap-1">
+              {sectionItems.map((item) => (
+                <li key={item.id}>
+                  <SidebarEntry item={item} collapsed={collapsed} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       {footer && (
