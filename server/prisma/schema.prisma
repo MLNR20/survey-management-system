@@ -140,3 +140,15 @@ model Answer {
   @@index([responseId])
   @@index([questionId])
 }
+
+// Entries are written once and never changed, so there is no updatedAt or isActive.
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  payload    Json
+  statusCode Int
+  userId     Int? // null when nobody was signed in. Not a relation, so entries outlive their user.
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
