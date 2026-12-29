@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { IconCard } from '../../components/IconCard'
+import { AnswerIcon, QuestionIcon } from '../../components/icons'
 import { PageLayout } from '../../components/PageLayout'
 import { api, getErrorMessage } from '../../lib/resource.ts'
 import { CATEGORY_LABELS } from '../questions/question.ts'
@@ -45,15 +47,6 @@ function groupBySurvey(questions: QuestionBreakdown[]) {
 
 const card = 'rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900'
 
-function Total({ label, value }: { label: string; value: number }) {
-  return (
-    <div className={`${card} flex flex-col justify-center`}>
-      <span className="text-sm text-slate-500 dark:text-slate-400">{label}</span>
-      <span className="text-3xl font-semibold tabular-nums">{value.toLocaleString()}</span>
-    </div>
-  )
-}
-
 function Analytics({ data }: { data: QuestionAnalytics }) {
   if (data.questionCount === 0) {
     return <p className="text-sm text-slate-500 dark:text-slate-400">No questions yet.</p>
@@ -62,8 +55,8 @@ function Analytics({ data }: { data: QuestionAnalytics }) {
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr_2fr]">
-        <Total label="Questions" value={data.questionCount} />
-        <Total label="Answers" value={data.answerCount} />
+        <IconCard icon={<QuestionIcon />} label="Questions" value={data.questionCount.toLocaleString()} />
+        <IconCard icon={<AnswerIcon />} label="Answers" value={data.answerCount.toLocaleString()} />
         <div className={`${card} min-w-0`}>
           <h2 className="!mb-3 !text-sm">Questions by category</h2>
           <CountBarChart

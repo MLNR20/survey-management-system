@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { IconCard } from '../../components/IconCard'
+import { CardIcon, QuestionIcon } from '../../components/icons'
 import { PageLayout } from '../../components/PageLayout'
 import { api, getErrorMessage } from '../../lib/resource.ts'
 
@@ -18,12 +19,6 @@ interface CardConfig {
   target?: string
 }
 
-const svg = (children: ReactNode) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="h-7 w-7" aria-hidden="true">
-    {children}
-  </svg>
-)
-
 const readCount = ({ count }: { count: number }) => String(count)
 
 const readAverage = ({ average }: { average: number }) =>
@@ -36,12 +31,12 @@ const CARDS: CardConfig[] = [
     path: '/counts/customers',
     read: readCount,
     target: 'customers',
-    icon: svg(
-      <>
+    icon: (
+      <CardIcon>
         <path d="M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2" />
         <circle cx="10" cy="7" r="4" />
         <path d="M21 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
-      </>,
+      </CardIcon>
     ),
   },
   {
@@ -50,12 +45,7 @@ const CARDS: CardConfig[] = [
     path: '/counts/questions',
     read: readCount,
     target: 'questions',
-    icon: svg(
-      <>
-        <circle cx="12" cy="12" r="10" />
-        <path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01" />
-      </>,
-    ),
+    icon: <QuestionIcon />,
   },
   {
     id: 'surveys',
@@ -63,12 +53,12 @@ const CARDS: CardConfig[] = [
     path: '/counts/surveys',
     read: readCount,
     target: 'surveys',
-    icon: svg(
-      <>
+    icon: (
+      <CardIcon>
         <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
         <rect x="9" y="3" width="6" height="4" rx="1" />
         <path d="M9 12l2 2 4-4M9 17h6" />
-      </>,
+      </CardIcon>
     ),
   },
   {
@@ -77,7 +67,11 @@ const CARDS: CardConfig[] = [
     path: '/surveys/average-responses',
     read: readAverage,
     target: 'surveys',
-    icon: svg(<path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8" />),
+    icon: (
+      <CardIcon>
+        <path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8" />
+      </CardIcon>
+    ),
   },
 ]
 
