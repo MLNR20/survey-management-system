@@ -20,12 +20,18 @@ export interface ClientContext {
   ipAddress?: string | null;
 }
 
+export interface RefreshResult {
+  /** Whose session was refreshed; not part of the response. */
+  userId: number;
+  tokens: RefreshResponseDto;
+}
+
 export interface AuthService {
   /** Registering also signs the user in, so it answers like a login. */
   register(input: RegisterInput, ctx: ClientContext): Promise<LoginResponseDto>;
   login(request: LoginRequestDto, ctx: ClientContext): Promise<LoginResponseDto>;
   /** Rotates the refresh token: the old one is revoked and a new pair is issued. */
-  refresh(request: RefreshRequestDto, ctx: ClientContext): Promise<RefreshResponseDto>;
+  refresh(request: RefreshRequestDto, ctx: ClientContext): Promise<RefreshResult>;
   logout(refreshToken: string): Promise<void>;
   me(userId: number): Promise<PublicUser>;
 }
@@ -68,7 +74,7 @@ export class AuthServiceImpl implements AuthService {
     return { user: toPublicUser(user), ...(await this.issueTokens(user, ctx)) };
   }
 
-  async refresh({ refreshToken }: RefreshRequestDto, ctx: ClientContext): Promise<RefreshResponseDto> {
+  async refresh({ refreshToken }: RefreshRequestDto, ctx: ClientContext): Promise<RefreshResult> {
     const stored = await this.refreshTokens.findByHash(this.tokens.hashRefreshToken(refreshToken));
     if (!stored) throw new UnauthorizedError(INVALID_REFRESH);
 
@@ -89,7 +95,7 @@ export class AuthServiceImpl implements AuthService {
       await this.refreshTokens.revokeAllForUser(stored.userId);
       throw new UnauthorizedError(INVALID_REFRESH);
     }
-    return this.persistAndSign(user, next, ctx);
+    return { userId: user.id, tokens: await this.persistAndSign(user, next, ctx) };
   }
 
   async logout(refreshToken: string): Promise<void> {

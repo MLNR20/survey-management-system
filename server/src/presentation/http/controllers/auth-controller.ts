@@ -30,7 +30,9 @@ export class AuthController {
 
   refresh = async (req: Request, res: Response) => {
     const { body } = validated<{ body: RefreshRequestDto }>(res);
-    res.json(await this.auth.refresh(body, clientContext(req)));
+    const { userId, tokens } = await this.auth.refresh(body, clientContext(req));
+    res.locals.userId = userId; // for the audit log
+    res.json(tokens);
   };
 
   logout = async (_req: Request, res: Response) => {

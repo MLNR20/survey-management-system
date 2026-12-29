@@ -36,7 +36,9 @@ GET /api/pages/customers?search=ada&sort=lastName&order=desc&page=2&pageSize=25
 
 Every `POST`, `PUT`, `PATCH` and `DELETE` under `/api` adds a row to the `AuditLog` table: the method, path and body as JSON, the response status code, the user id and the date. Values under keys such as `password` or `refreshToken` are stored as `[redacted]`. Reads are not recorded, nor are requests turned away by the overall rate limit.
 
-The user id comes from the request's access token. It is empty when nobody is signed in or the token has expired (after `ACCESS_TOKEN_TTL_SECONDS`, 15 minutes by default), since the client does not refresh tokens yet.
+The user id comes from the request's access token, so it is empty when nobody is signed in.
+
+The access token lasts `ACCESS_TOKEN_TTL_SECONDS` (15 minutes by default). The client refreshes it shortly before then, on the next request. Once the refresh token is no longer accepted (`REFRESH_TOKEN_TTL_DAYS` without use, 7 by default), the client returns to the sign-in page.
 
 ## Rate limiting
 

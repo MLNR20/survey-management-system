@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navbar } from './components/Navbar'
 import { Sidebar, type SidebarItem } from './components/Sidebar'
 import { CustomersPage } from './features/customers/CustomersPage.tsx'
 import { LoginPage } from './features/auth/LoginPage.tsx'
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx'
-import { loadSession, logout, type Session } from './lib/auth.ts'
+import { loadSession, logout, onSessionExpired, type Session } from './lib/auth.ts'
 import { QuestionsPage } from './features/questions/QuestionsPage.tsx'
 import { RolesPage } from './features/roles/RolesPage.tsx'
 import { SurveysPage } from './features/surveys/SurveysPage.tsx'
@@ -49,6 +49,16 @@ function App() {
   const [page, setPage] = useState<Page>('dashboard')
   const [session, setSession] = useState<Session | null>(loadSession)
   const [signingOut, setSigningOut] = useState(false)
+
+  // Back to the sign-in page once the session can no longer be refreshed.
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        setPage('dashboard')
+        setSession(null)
+      }),
+    [],
+  )
 
   async function handleLogout() {
     if (!session) return
