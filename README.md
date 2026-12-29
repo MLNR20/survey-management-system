@@ -49,6 +49,8 @@ GET /api/analytics/questions
 
 `breakdown` lists every possible answer: `1` to `5` for a Likert scale (which also gets an `average`), `Yes` and `No`, or the question's choices. Free-text answers are only counted, never returned. A yes/no answer may be stored as `yes`, `no`, `true` or `false` in any case. Answers that match nothing, such as a choice that was edited afterwards, are counted in `unmatchedCount`.
 
+The **Analytics** page in the client draws these figures with [Chart.js](https://www.chartjs.org/): one card per question, grouped by survey.
+
 ## Audit log
 
 Every `POST`, `PUT`, `PATCH` and `DELETE` under `/api` adds a row to the `AuditLog` table: the method, path and body as JSON, the response status code, the user id and the date. Values under keys such as `password` or `refreshToken` are stored as `[redacted]`. Reads are not recorded, nor are requests turned away by the overall rate limit.
