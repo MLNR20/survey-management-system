@@ -32,6 +32,23 @@ GET /api/pages/customers?search=ada&sort=lastName&order=desc&page=2&pageSize=25
 
 `page` defaults to 1, `pageSize` to 10 (at most 100). A search ignores case, and every word must match one of the model's text columns. `sort` names one of the model's sortable columns and `order` is `asc` (default) or `desc`. The tables in the client use this endpoint. To page another model, register a `PrismaPageRepository` for it in `server/src/container.ts`.
 
+## Question analytics
+
+`GET /api/analytics/questions` breaks down the answers to every question that has not been deleted, with totals per category:
+
+```
+GET /api/analytics/questions
+-> { "questionCount": 1, "answerCount": 4,
+     "categories": [{ "category": "YES_NO", "questionCount": 1, "answerCount": 4 }, ...],
+     "questions": [{ "id": 7, "surveyId": 2, "surveyTitle": "Onboarding", "title": "Was it clear?",
+                     "category": "YES_NO", "required": true, "isActive": true, "answerCount": 4,
+                     "breakdown": [{ "value": "Yes", "count": 3, "percentage": 75 },
+                                   { "value": "No", "count": 1, "percentage": 25 }],
+                     "unmatchedCount": 0, "average": null }] }
+```
+
+`breakdown` lists every possible answer: `1` to `5` for a Likert scale (which also gets an `average`), `Yes` and `No`, or the question's choices. Free-text answers are only counted, never returned. A yes/no answer may be stored as `yes`, `no`, `true` or `false` in any case. Answers that match nothing, such as a choice that was edited afterwards, are counted in `unmatchedCount`.
+
 ## Audit log
 
 Every `POST`, `PUT`, `PATCH` and `DELETE` under `/api` adds a row to the `AuditLog` table: the method, path and body as JSON, the response status code, the user id and the date. Values under keys such as `password` or `refreshToken` are stored as `[redacted]`. Reads are not recorded, nor are requests turned away by the overall rate limit.

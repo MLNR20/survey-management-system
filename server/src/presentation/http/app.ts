@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import type { RequestHandler } from "express";
+import type { AnalyticsController } from "./controllers/analytics-controller.js";
 import type { AuthController } from "./controllers/auth-controller.js";
 import type { CountController } from "./controllers/count-controller.js";
 import type { CrudHandlers } from "./controllers/crud-controller.js";
@@ -10,6 +11,7 @@ import type { SurveyController } from "./controllers/survey-controller.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { createRateLimiters } from "./middleware/rate-limit.js";
 import { validatePersonNames } from "./middleware/validate-person-names.js";
+import { analyticsRoutes } from "./routes/analytics-routes.js";
 import { authRoutes } from "./routes/auth-routes.js";
 import { countRoutes } from "./routes/count-routes.js";
 import { crudRoutes } from "./routes/crud-routes.js";
@@ -29,6 +31,7 @@ export interface AppDependencies {
   roleController: RoleController;
   countController: CountController;
   pageController: PageController;
+  analyticsController: AnalyticsController;
   authController: AuthController;
   /** Guards a route/router behind a valid bearer access token. */
   authenticate: RequestHandler;
@@ -70,6 +73,7 @@ export function createApp(deps: AppDependencies) {
   app.use("/api/roles", roleRoutes(deps.roleController));
   app.use("/api/counts", countRoutes(deps.countController));
   app.use("/api/pages", pageRoutes(deps.pageController));
+  app.use("/api/analytics", analyticsRoutes(deps.analyticsController));
 
   app.use(errorHandler);
   return app;

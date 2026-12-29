@@ -1,4 +1,5 @@
 // Composition root: the only place that wires concrete implementations together.
+import { AnalyticsServiceImpl } from "./application/services/analytics-service.js";
 import { AuthServiceImpl } from "./application/services/auth-service.js";
 import { CountServiceImpl } from "./application/services/count-service.js";
 import { toQuestionDto } from "./application/dtos/question-dto.js";
@@ -20,6 +21,7 @@ import type { Question } from "./domain/entities/survey.js";
 import { env } from "./infrastructure/config/env.js";
 import { prisma } from "./infrastructure/database/prisma.js";
 import { JwtTokenService } from "./infrastructure/security/jwt-token-service.js";
+import { PrismaAnalyticsRepository } from "./infrastructure/repositories/prisma-analytics-repository.js";
 import { PrismaAuditLogRepository } from "./infrastructure/repositories/prisma-audit-log-repository.js";
 import { PrismaCountRepository } from "./infrastructure/repositories/prisma-count-repository.js";
 import { PrismaPageRepository } from "./infrastructure/repositories/prisma-page-repository.js";
@@ -36,6 +38,7 @@ import {
 import { PrismaUserRepository } from "./infrastructure/repositories/prisma-user-repository.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { AppDependencies } from "./presentation/http/app.js";
+import { AnalyticsController } from "./presentation/http/controllers/analytics-controller.js";
 import { AuthController } from "./presentation/http/controllers/auth-controller.js";
 import { createAuditRequests } from "./presentation/http/middleware/audit-requests.js";
 import { createAuthenticate } from "./presentation/http/middleware/authenticate.js";
@@ -127,6 +130,10 @@ export function buildDependencies(): AppDependencies {
     }),
   );
 
+  const analyticsController = new AnalyticsController(
+    new AnalyticsServiceImpl(new PrismaAnalyticsRepository(prisma)),
+  );
+
   const tokenService = new JwtTokenService({
     secret: env.JWT_ACCESS_SECRET,
     accessTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
@@ -157,6 +164,7 @@ export function buildDependencies(): AppDependencies {
     roleController,
     countController,
     pageController,
+    analyticsController,
     checkDatabase: async () => {
       await prisma.$queryRaw`SELECT 1`;
     },
