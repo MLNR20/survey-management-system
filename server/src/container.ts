@@ -11,6 +11,7 @@ import { CreateSurvey } from "./application/use-cases/create-survey.js";
 import { DeleteSurvey } from "./application/use-cases/delete-survey.js";
 import { GetAverageResponsesPerSurvey } from "./application/use-cases/get-average-responses-per-survey.js";
 import { GetSurvey } from "./application/use-cases/get-survey.js";
+import { RecordAuditLog } from "./application/use-cases/record-audit-log.js";
 import { ListSurveys } from "./application/use-cases/list-surveys.js";
 import { UpdateSurvey } from "./application/use-cases/update-survey.js";
 import type { Customer } from "./domain/entities/customer.js";
@@ -19,6 +20,7 @@ import type { Question } from "./domain/entities/survey.js";
 import { env } from "./infrastructure/config/env.js";
 import { prisma } from "./infrastructure/database/prisma.js";
 import { JwtTokenService } from "./infrastructure/security/jwt-token-service.js";
+import { PrismaAuditLogRepository } from "./infrastructure/repositories/prisma-audit-log-repository.js";
 import { PrismaCountRepository } from "./infrastructure/repositories/prisma-count-repository.js";
 import { PrismaPageRepository } from "./infrastructure/repositories/prisma-page-repository.js";
 import { ScryptPasswordHasher } from "./infrastructure/security/scrypt-password-hasher.js";
@@ -35,6 +37,7 @@ import { PrismaUserRepository } from "./infrastructure/repositories/prisma-user-
 import type { Prisma } from "../generated/prisma/client.js";
 import type { AppDependencies } from "./presentation/http/app.js";
 import { AuthController } from "./presentation/http/controllers/auth-controller.js";
+import { createAuditRequests } from "./presentation/http/middleware/audit-requests.js";
 import { createAuthenticate } from "./presentation/http/middleware/authenticate.js";
 import { CountController } from "./presentation/http/controllers/count-controller.js";
 import { CrudController } from "./presentation/http/controllers/crud-controller.js";
@@ -144,6 +147,10 @@ export function buildDependencies(): AppDependencies {
     trustProxyHops: env.TRUST_PROXY_HOPS,
     authController,
     authenticate: createAuthenticate(tokenService),
+    auditRequests: createAuditRequests(
+      new RecordAuditLog(new PrismaAuditLogRepository(prisma)),
+      tokenService,
+    ),
     surveyController,
     customerController,
     questionController,

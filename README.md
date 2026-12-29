@@ -32,6 +32,12 @@ GET /api/pages/customers?search=ada&sort=lastName&order=desc&page=2&pageSize=25
 
 `page` defaults to 1, `pageSize` to 10 (at most 100). A search ignores case, and every word must match one of the model's text columns. `sort` names one of the model's sortable columns and `order` is `asc` (default) or `desc`. The tables in the client use this endpoint. To page another model, register a `PrismaPageRepository` for it in `server/src/container.ts`.
 
+## Audit log
+
+Every `POST`, `PUT`, `PATCH` and `DELETE` under `/api` adds a row to the `AuditLog` table: the method, path and body as JSON, the response status code, the user id and the date. Values under keys such as `password` or `refreshToken` are stored as `[redacted]`. Reads are not recorded, nor are requests turned away by the overall rate limit.
+
+The user id comes from the request's access token. It is empty when nobody is signed in or the token has expired (after `ACCESS_TOKEN_TTL_SECONDS`, 15 minutes by default), since the client does not refresh tokens yet.
+
 ## Rate limiting
 
 Limits are per client IP and answer `429` with `{ "error": "..." }`. They are set in `server/src/presentation/http/middleware/rate-limit.ts`.

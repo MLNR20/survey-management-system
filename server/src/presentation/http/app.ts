@@ -32,6 +32,8 @@ export interface AppDependencies {
   authController: AuthController;
   /** Guards a route/router behind a valid bearer access token. */
   authenticate: RequestHandler;
+  /** Records requests that change something. */
+  auditRequests: RequestHandler;
   checkDatabase: () => Promise<void>;
 }
 
@@ -57,6 +59,8 @@ export function createApp(deps: AppDependencies) {
 
   // Limit before parsing, so rejected requests cost as little as possible.
   app.use("/api", rateLimiters.api);
+  // Ahead of parsing, so that requests with a body that cannot be read are recorded too.
+  app.use("/api", deps.auditRequests);
   app.use(express.json());
 
   app.use("/api/auth", authRoutes(deps.authController, deps.authenticate, rateLimiters));

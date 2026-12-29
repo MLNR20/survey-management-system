@@ -35,6 +35,13 @@ export function loadSession(): Session | null {
   }
 }
 
+// Tells the server who is making each request, which it records in the audit log.
+api.interceptors.request.use((config) => {
+  const token = loadSession()?.accessToken
+  if (token) config.headers.set('Authorization', `Bearer ${token}`)
+  return config
+})
+
 function saveSession(session: Session | null) {
   try {
     if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session))

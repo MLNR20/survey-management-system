@@ -16,12 +16,16 @@ export class AuthController {
 
   register = async (req: Request, res: Response) => {
     const { body } = validated<{ body: RegisterInput }>(res);
-    res.status(201).json(await this.auth.register(body, clientContext(req)));
+    const session = await this.auth.register(body, clientContext(req));
+    res.locals.userId = session.user.id; // for the audit log
+    res.status(201).json(session);
   };
 
   login = async (req: Request, res: Response) => {
     const { body } = validated<{ body: LoginRequestDto }>(res);
-    res.json(await this.auth.login(body, clientContext(req)));
+    const session = await this.auth.login(body, clientContext(req));
+    res.locals.userId = session.user.id; // for the audit log
+    res.json(session);
   };
 
   refresh = async (req: Request, res: Response) => {
