@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { Navbar } from './components/Navbar'
 import { Sidebar, type SidebarItem } from './components/Sidebar'
 import { CustomersPage } from './features/customers/CustomersPage.tsx'
 import { LoginPage } from './features/auth/LoginPage.tsx'
@@ -66,40 +67,37 @@ function App() {
   if (!session) return <LoginPage onSignedIn={setSession} />
 
   return (
-    <div className="flex h-screen">
-      <Sidebar
-        items={items}
-        header={
-          <span className="flex items-center gap-2 font-semibold">
-            <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            Surveys
-          </span>
-        }
-        footer={(collapsed) => (
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={signingOut}
-            title={collapsed ? 'Log out' : undefined}
-            className={
-              'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 ' +
-              'transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50 ' +
-              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 ' +
-              (collapsed ? 'justify-center' : '')
-            }
-          >
-            <span className="grid h-5 w-5 shrink-0 place-items-center">{LOGOUT_ICON}</span>
-            <span className={collapsed ? 'sr-only' : 'truncate'}>{signingOut ? 'Logging out…' : 'Log out'}</span>
-          </button>
-        )}
-      />
-      <main className="flex-1 overflow-y-auto p-6">
-        {page === 'dashboard' && <DashboardPage onNavigate={(p) => isPage(p) && setPage(p)} />}
-        {page === 'customers' && <CustomersPage />}
-        {page === 'surveys' && <SurveysPage />}
-        {page === 'questions' && <QuestionsPage />}
-        {page === 'roles' && <RolesPage />}
-      </main>
+    <div className="flex h-screen flex-col">
+      <Navbar title="Survey Me" user={session.user} />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          items={items}
+          footer={(collapsed) => (
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={signingOut}
+              title={collapsed ? 'Log out' : undefined}
+              className={
+                'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-600 ' +
+                'transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50 ' +
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 ' +
+                (collapsed ? 'justify-center' : '')
+              }
+            >
+              <span className="grid h-5 w-5 shrink-0 place-items-center">{LOGOUT_ICON}</span>
+              <span className={collapsed ? 'sr-only' : 'truncate'}>{signingOut ? 'Logging out…' : 'Log out'}</span>
+            </button>
+          )}
+        />
+        <main className="flex-1 overflow-y-auto p-6">
+          {page === 'dashboard' && <DashboardPage onNavigate={(p) => isPage(p) && setPage(p)} />}
+          {page === 'customers' && <CustomersPage />}
+          {page === 'surveys' && <SurveysPage />}
+          {page === 'questions' && <QuestionsPage />}
+          {page === 'roles' && <RolesPage />}
+        </main>
+      </div>
     </div>
   )
 }
