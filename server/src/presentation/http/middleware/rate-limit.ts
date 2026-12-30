@@ -10,6 +10,8 @@ export interface RateLimiters {
   login: RequestHandler;
   /** Slows down bulk account creation. */
   register: RequestHandler;
+  /** Slows down flooding a survey with responses. */
+  submitResponse: RequestHandler;
 }
 
 function limiter(error: string, options: Pick<Options, "windowMs" | "limit"> & Partial<Options>): RequestHandler {
@@ -40,6 +42,10 @@ export function createRateLimiters(): RateLimiters {
     register: limiter("Too many registration attempts, please try again in an hour", {
       windowMs: 60 * MINUTE,
       limit: 5,
+    }),
+    submitResponse: limiter("Too many responses sent, please try again in a few minutes", {
+      windowMs: 10 * MINUTE,
+      limit: 30,
     }),
   };
 }

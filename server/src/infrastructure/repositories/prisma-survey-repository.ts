@@ -8,8 +8,8 @@ const activeQuestions = { where: { isDeleted: false } } as const;
 
 export const withCounts = { _count: { select: { questions: activeQuestions, responses: true } } } as const;
 const withQuestions = {
-  questions: { ...activeQuestions, orderBy: { position: "asc" } },
-} as const;
+  questions: { ...activeQuestions, orderBy: [{ position: "asc" as const }, { id: "asc" as const }] },
+};
 
 export const toSummary = <T extends { _count: { questions: number; responses: number } }>({
   _count,
@@ -47,7 +47,11 @@ export class PrismaSurveyRepository
   extends PrismaCrudRepository<Survey, NewSurvey, UpdateSurvey, SurveySummary>
   implements SurveyRepository
 {
-  constructor(db: PrismaClient) {
+  constructor(private readonly db: PrismaClient) {
     super(surveyDelegate(db));
+  }
+
+  findByPublicId(publicId: string): Promise<Survey | null> {
+    return this.db.survey.findUnique({ where: { publicId }, include: withQuestions });
   }
 }

@@ -85,6 +85,7 @@ model Customer {
 
 model Survey {
   id        Int        @id @default(autoincrement())
+  publicId  String     @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid // in the answer link
   title     String
   subheader String?
   questions Question[] // one survey has many questions
@@ -114,8 +115,6 @@ model Question {
 
   isDeleted Boolean @default(false) // true once soft-deleted
 
-  // At most one active, undeleted question per survey: enforced by the partial unique
-  // index Question_one_active_per_survey, which lives in the migrations only.
   @@index([surveyId])
 }
 

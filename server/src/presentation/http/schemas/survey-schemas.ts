@@ -32,6 +32,6 @@ export const createSurveySchema = z.object({
         .superRefine(checkChoices)
         .transform(dropUnusedChoices),
     )
-    .max(1, "A survey can have only one active question")
+    .max(100)
     .default([]),
 }) satisfies z.ZodType<CreateSurveyRequestDto>;

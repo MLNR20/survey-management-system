@@ -1,8 +1,11 @@
 import type { JsonValue } from "../../domain/entities/audit-log.js";
 import type { AuditLogRepository } from "../../domain/repositories/audit-log-repository.js";
 
-/** Values under keys like these (password, refreshToken, ...) are never stored. */
-const SECRET_KEY = /password|token|secret|authorization|cookie/i;
+/**
+ * Values under keys like these (password, refreshToken, ...) are never stored. Neither are survey
+ * answers, which can be personal and are already kept with their response.
+ */
+const SECRET_KEY = /password|token|secret|authorization|cookie|^answers$/i;
 const MAX_DEPTH = 10;
 
 /**

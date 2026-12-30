@@ -17,6 +17,7 @@ export interface CreateSurveyRequestDto extends UpdateSurveyRequestDto {
 
 interface SurveyFieldsDto extends UpdateSurveyRequestDto {
   id: number;
+  publicId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +42,7 @@ export interface AverageResponsesDto {
 
 const toSurveyFields = (survey: Survey | SurveySummary): SurveyFieldsDto => ({
   id: survey.id,
+  publicId: survey.publicId,
   title: survey.title,
   subheader: survey.subheader,
   isActive: survey.isActive,

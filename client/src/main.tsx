@@ -6,9 +6,13 @@ import '@fontsource/poppins/600.css'
 import '@fontsource/poppins/700.css'
 import './index.css'
 import App from './App.tsx'
+import { AnswerSurveyPage } from './features/answer/AnswerSurveyPage.tsx'
+
+// An answer link (/?survey=<id>) opens that survey alone, with no sign-in.
+const surveyId = new URLSearchParams(window.location.search).get('survey')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {surveyId ? <AnswerSurveyPage publicId={surveyId} /> : <App />}
   </StrictMode>,
 )

@@ -120,6 +120,8 @@ async function freshSession(): Promise<Session | null> {
 
 // Tells the server who is making each request, which it records in the audit log.
 api.interceptors.request.use(async (config) => {
+  // Answer links work for anyone, so a stale session must not get in their way.
+  if (config.url?.startsWith('/public/')) return config
   // The sign-in calls carry their own credentials, and a refresh must not wait on itself.
   const session = config.url?.startsWith('/auth/') ? loadSession() : await freshSession()
   if (session) config.headers.set('Authorization', `Bearer ${session.accessToken}`)

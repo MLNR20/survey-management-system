@@ -11,7 +11,9 @@ import { RoleServiceImpl } from "./application/services/role-service.js";
 import { CreateSurvey } from "./application/use-cases/create-survey.js";
 import { DeleteSurvey } from "./application/use-cases/delete-survey.js";
 import { GetAverageResponsesPerSurvey } from "./application/use-cases/get-average-responses-per-survey.js";
+import { GetPublicSurvey } from "./application/use-cases/get-public-survey.js";
 import { GetSurvey } from "./application/use-cases/get-survey.js";
+import { SubmitResponse } from "./application/use-cases/submit-response.js";
 import { RecordAuditLog } from "./application/use-cases/record-audit-log.js";
 import { ListSurveys } from "./application/use-cases/list-surveys.js";
 import { UpdateSurvey } from "./application/use-cases/update-survey.js";
@@ -28,6 +30,7 @@ import { PrismaPageRepository } from "./infrastructure/repositories/prisma-page-
 import { ScryptPasswordHasher } from "./infrastructure/security/scrypt-password-hasher.js";
 import { PrismaCustomerRepository } from "./infrastructure/repositories/prisma-customer-repository.js";
 import { PrismaQuestionRepository } from "./infrastructure/repositories/prisma-question-repository.js";
+import { PrismaResponseRepository } from "./infrastructure/repositories/prisma-response-repository.js";
 import { PrismaRefreshTokenRepository } from "./infrastructure/repositories/prisma-refresh-token-repository.js";
 import { PrismaRoleRepository } from "./infrastructure/repositories/prisma-role-repository.js";
 import {
@@ -45,6 +48,7 @@ import { createAuthenticate } from "./presentation/http/middleware/authenticate.
 import { CountController } from "./presentation/http/controllers/count-controller.js";
 import { CrudController } from "./presentation/http/controllers/crud-controller.js";
 import { PageController } from "./presentation/http/controllers/page-controller.js";
+import { PublicSurveyController } from "./presentation/http/controllers/public-survey-controller.js";
 import { RoleController } from "./presentation/http/controllers/role-controller.js";
 import { SurveyController } from "./presentation/http/controllers/survey-controller.js";
 
@@ -61,6 +65,11 @@ export function buildDependencies(): AppDependencies {
       new PrismaCountRepository(prisma.survey),
       new PrismaCountRepository(prisma.response),
     ),
+  );
+
+  const publicSurveyController = new PublicSurveyController(
+    new GetPublicSurvey(surveyRepository),
+    new SubmitResponse(surveyRepository, new PrismaResponseRepository(prisma)),
   );
 
   const customerController = new CrudController(
@@ -159,6 +168,7 @@ export function buildDependencies(): AppDependencies {
       tokenService,
     ),
     surveyController,
+    publicSurveyController,
     customerController,
     questionController,
     roleController,

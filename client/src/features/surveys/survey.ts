@@ -10,6 +10,8 @@ export type SurveyInput = z.infer<typeof surveySchema>
 
 export interface Survey {
   id: number
+  /** Id used in the answer link. */
+  publicId: string
   title: string
   subheader: string | null
   isActive: boolean

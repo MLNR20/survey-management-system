@@ -34,7 +34,16 @@ GET /api/pages/customers?search=ada&sort=lastName&order=desc&page=2&pageSize=25
 
 ## Authentication
 
-Every `/api` route needs `Authorization: Bearer <access token>` and answers `401` without it, except `/api/health` and the routes under `/api/auth` used to register, sign in, refresh and sign out. Anyone who can reach the server can still register, and every signed-in user can do everything: roles are not enforced.
+Every `/api` route needs `Authorization: Bearer <access token>` and answers `401` without it, except `/api/health`, the answer-link routes under `/api/public`, and the routes under `/api/auth` used to register, sign in, refresh and sign out. Anyone who can reach the server can still register, and every signed-in user can do everything: roles are not enforced.
+
+## Answering surveys
+
+Each survey has an answer link, `/?survey=<publicId>`, shown as **Open** and **Copy link** on the Surveys page. Anyone with the link can answer without signing in while the survey is active. The link uses these routes, the only survey routes that need no sign-in:
+
+- `GET /api/public/surveys/:publicId` returns the title, subheader and active questions.
+- `POST /api/public/surveys/:publicId/responses` takes `{ "answers": [{ "questionId": 7, "value": "Yes" }] }` and answers `201`. A value is `1` to `5`, `Yes` or `No`, the text of a choice, or free text, depending on the question's category.
+
+Responses are anonymous: they are not linked to a patient, and the audit log records that one was sent but not the answers.
 
 ## Question analytics
 
@@ -72,6 +81,7 @@ Limits are per client IP and answer `429` with `{ "error": "..." }`. They are se
 | All `/api` routes except `/api/health` | 100 requests per minute |
 | `POST /api/auth/login` | 5 failed attempts per 15 minutes |
 | `POST /api/auth/register` | 5 attempts per hour |
+| `POST /api/public/surveys/:publicId/responses` | 30 per 10 minutes |
 
 Counters are held in memory: they reset on restart and are not shared between server instances. Behind a reverse proxy, set `TRUST_PROXY_HOPS` in `server/.env`, otherwise all clients share the proxy's limit.
 

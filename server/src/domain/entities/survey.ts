@@ -23,6 +23,8 @@ export interface Question extends BaseEntity {
 }
 
 export interface Survey extends BaseEntity {
+  /** Unguessable id used in the link that lets anyone answer the survey. */
+  publicId: string;
   title: string;
   subheader: string | null;
   /** One survey has many questions. */

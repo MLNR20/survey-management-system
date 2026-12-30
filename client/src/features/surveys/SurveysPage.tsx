@@ -2,6 +2,7 @@ import { CrudView } from '../../components/crud/CrudView.tsx'
 import type { DataTableColumn } from '../../components/crud/DataTable.tsx'
 import type { FieldConfig } from '../../components/crud/EntityForm.tsx'
 import { createResource } from '../../lib/resource.ts'
+import { AnswerLink } from './AnswerLink.tsx'
 import { surveySchema, type Survey, type SurveyInput } from './survey.ts'
 
 // Module scope keeps these referentially stable, which TanStack Table requires.
@@ -25,6 +26,12 @@ const columns: DataTableColumn<Survey>[] = [
     accessorKey: 'isActive',
     header: 'Active',
     cell: ({ row }) => (row.original.isActive ? 'Yes' : 'No'),
+  },
+  {
+    id: 'link',
+    header: 'Answer link',
+    cell: ({ row }) => <AnswerLink survey={row.original} />,
+    enableSorting: false,
   },
   {
     accessorKey: 'createdAt',

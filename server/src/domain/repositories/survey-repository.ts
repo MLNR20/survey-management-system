@@ -6,4 +6,5 @@ export interface SurveyRepository
   extends CrudRepository<Survey, NewSurvey, UpdateSurvey, SurveySummary> {
   /** Also removes the survey's questions and responses (cascade). */
   delete(id: number): Promise<void>;
+  findByPublicId(publicId: string): Promise<Survey | null>;
 }
