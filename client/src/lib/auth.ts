@@ -42,6 +42,9 @@ const toTokens = ({ accessToken, refreshToken, expiresIn }: TokenPair) => ({
   expiresAt: Date.now() + expiresIn * 1000,
 })
 
+// Stands in for storage where the browser blocks it: without a token every request is refused.
+let unsaved: Session | null = null
+
 /** Reads the saved session; storage can be unavailable or hold stale/garbled data. */
 export function loadSession(): Session | null {
   try {
@@ -50,11 +53,12 @@ export function loadSession(): Session | null {
     const parsed = JSON.parse(raw) as Partial<Session>
     return parsed.user && parsed.accessToken && parsed.refreshToken ? (parsed as Session) : null
   } catch {
-    return null
+    return unsaved
   }
 }
 
 function saveSession(session: Session | null) {
+  unsaved = session
   try {
     if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
     else localStorage.removeItem(STORAGE_KEY)
@@ -120,6 +124,18 @@ api.interceptors.request.use(async (config) => {
   const session = config.url?.startsWith('/auth/') ? loadSession() : await freshSession()
   if (session) config.headers.set('Authorization', `Bearer ${session.accessToken}`)
   return config
+})
+
+// A refused request means the token is no good, whatever this browser thinks of its age.
+api.interceptors.response.use(undefined, (error: unknown) => {
+  if (isAxiosError(error) && error.response?.status === 401 && !error.config?.url?.startsWith('/auth/')) {
+    const session = loadSession()
+    // Signed out in another tab: there is nothing left to send.
+    if (!session) sessionExpiredListeners.forEach((listener) => listener())
+    // Refresh before the next request, which signs out if the session itself is over.
+    else saveSession({ ...session, expiresAt: 0 })
+  }
+  return Promise.reject(error)
 })
 
 export async function login(email: string, password: string): Promise<Session> {

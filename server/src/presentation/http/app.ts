@@ -67,6 +67,8 @@ export function createApp(deps: AppDependencies) {
   app.use(express.json());
 
   app.use("/api/auth", authRoutes(deps.authController, deps.authenticate, rateLimiters));
+  // Everything mounted below needs a signed-in user, so a new route is protected by default.
+  app.use("/api", deps.authenticate);
   app.use("/api/surveys", surveyRoutes(deps.surveyController));
   app.use("/api/customers", crudRoutes(deps.customerController, customerBodySchema, validatePersonNames));
   app.use("/api/questions", crudRoutes(deps.questionController, questionBodySchema));

@@ -32,6 +32,10 @@ GET /api/pages/customers?search=ada&sort=lastName&order=desc&page=2&pageSize=25
 
 `page` defaults to 1, `pageSize` to 10 (at most 100). A search ignores case, and every word must match one of the model's text columns. `sort` names one of the model's sortable columns and `order` is `asc` (default) or `desc`. The tables in the client use this endpoint. To page another model, register a `PrismaPageRepository` for it in `server/src/container.ts`.
 
+## Authentication
+
+Every `/api` route needs `Authorization: Bearer <access token>` and answers `401` without it, except `/api/health` and the routes under `/api/auth` used to register, sign in, refresh and sign out. Anyone who can reach the server can still register, and every signed-in user can do everything: roles are not enforced.
+
 ## Question analytics
 
 `GET /api/analytics/questions` breaks down the answers to every question that has not been deleted, with totals per category:
