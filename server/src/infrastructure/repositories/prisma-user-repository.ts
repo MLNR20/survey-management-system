@@ -16,6 +16,11 @@ export class PrismaUserRepository
     return this.db.user.findUnique({ where: { email } });
   }
 
+  async listActiveEmails(): Promise<string[]> {
+    const users = await this.db.user.findMany({ where: { isActive: true }, select: { email: true } });
+    return users.map((user) => user.email);
+  }
+
   override async create(data: NewUser): Promise<User> {
     try {
       return await super.create(data);

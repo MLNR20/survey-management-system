@@ -49,6 +49,12 @@ Responses are anonymous: they are not linked to a patient, and the audit log rec
 
 **Export CSV** on the Surveys page downloads a survey's responses: one row per response and one column per question that has not been deleted. It uses `GET /api/surveys/:id/export`, which needs sign-in. An answer that a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) is prefixed with `'`.
 
+## Email
+
+When a response is submitted, every active user gets an email naming the survey, with a link to the app (`CLIENT_ORIGIN`). Answers are not included. It is sent after the person answering has had their reply, and a failure is only reported to the server console.
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` in `server/.env` (see `server/.env.example`). While `SMTP_HOST` is blank, emails are printed to the server console instead of sent.
+
 ## Question analytics
 
 `GET /api/analytics/questions` breaks down the answers to every question that has not been deleted, with totals per category:

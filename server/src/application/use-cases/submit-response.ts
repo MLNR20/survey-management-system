@@ -52,11 +52,13 @@ export class SubmitResponse {
     private readonly responses: ResponseRepository,
   ) {}
 
-  async execute(publicId: string, { answers }: SubmitResponseRequestDto): Promise<void> {
+  /** Resolves to the title of the survey that was answered. */
+  async execute(publicId: string, { answers }: SubmitResponseRequestDto): Promise<string> {
     const survey = await findOpenSurvey(this.surveys, publicId);
     await this.responses.create({
       surveyId: survey.id,
       answers: checkAnswers(survey.questions, answers),
     });
+    return survey.title;
   }
 }

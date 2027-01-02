@@ -14,6 +14,7 @@ import { ExportSurveyResponses } from "./application/use-cases/export-survey-res
 import { GetAverageResponsesPerSurvey } from "./application/use-cases/get-average-responses-per-survey.js";
 import { GetPublicSurvey } from "./application/use-cases/get-public-survey.js";
 import { GetSurvey } from "./application/use-cases/get-survey.js";
+import { NotifyNewResponse } from "./application/use-cases/notify-new-response.js";
 import { SubmitResponse } from "./application/use-cases/submit-response.js";
 import { RecordAuditLog } from "./application/use-cases/record-audit-log.js";
 import { ListSurveys } from "./application/use-cases/list-surveys.js";
@@ -22,6 +23,8 @@ import type { Customer } from "./domain/entities/customer.js";
 import type { Role } from "./domain/entities/role.js";
 import type { Question } from "./domain/entities/survey.js";
 import { env } from "./infrastructure/config/env.js";
+import { ConsoleEmailService } from "./infrastructure/email/console-email-service.js";
+import { SmtpEmailService } from "./infrastructure/email/smtp-email-service.js";
 import { prisma } from "./infrastructure/database/prisma.js";
 import { JwtTokenService } from "./infrastructure/security/jwt-token-service.js";
 import { PrismaAnalyticsRepository } from "./infrastructure/repositories/prisma-analytics-repository.js";
@@ -70,9 +73,21 @@ export function buildDependencies(): AppDependencies {
     new ExportSurveyResponses(surveyRepository, responseRepository),
   );
 
+  const emailService = env.SMTP_HOST
+    ? new SmtpEmailService({
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        user: env.SMTP_USER,
+        password: env.SMTP_PASSWORD,
+        from: env.EMAIL_FROM,
+      })
+    : new ConsoleEmailService();
+  const userRepository = new PrismaUserRepository(prisma);
+
   const publicSurveyController = new PublicSurveyController(
     new GetPublicSurvey(surveyRepository),
     new SubmitResponse(surveyRepository, responseRepository),
+    new NotifyNewResponse(userRepository, emailService, env.CLIENT_ORIGIN),
   );
 
   const customerController = new CrudController(
@@ -154,7 +169,7 @@ export function buildDependencies(): AppDependencies {
 
   const authController = new AuthController(
     new AuthServiceImpl(
-      new PrismaUserRepository(prisma),
+      userRepository,
       new PrismaRefreshTokenRepository(prisma),
       new ScryptPasswordHasher(),
       tokenService,
