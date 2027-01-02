@@ -5,10 +5,12 @@ import type {
 } from "../../../application/dtos/survey-dto.js";
 import type { CreateSurvey } from "../../../application/use-cases/create-survey.js";
 import type { DeleteSurvey } from "../../../application/use-cases/delete-survey.js";
+import type { ExportSurveyResponses } from "../../../application/use-cases/export-survey-responses.js";
 import type { GetAverageResponsesPerSurvey } from "../../../application/use-cases/get-average-responses-per-survey.js";
 import type { GetSurvey } from "../../../application/use-cases/get-survey.js";
 import type { ListSurveys } from "../../../application/use-cases/list-surveys.js";
 import type { UpdateSurvey } from "../../../application/use-cases/update-survey.js";
+import { toCsv } from "../csv.js";
 import { validated } from "../middleware/validate.js";
 import type { IdParams } from "../schemas/common-schemas.js";
 
@@ -21,6 +23,7 @@ export class SurveyController {
     private readonly updateSurvey: UpdateSurvey,
     private readonly deleteSurvey: DeleteSurvey,
     private readonly getAverageResponses: GetAverageResponsesPerSurvey,
+    private readonly exportResponses: ExportSurveyResponses,
   ) {}
 
   list = async (_req: Request, res: Response) => {
@@ -34,6 +37,12 @@ export class SurveyController {
   get = async (_req: Request, res: Response) => {
     const { params } = validated<{ params: IdParams }>(res);
     res.json(await this.getSurvey.execute(params.id));
+  };
+
+  export = async (_req: Request, res: Response) => {
+    const { params } = validated<{ params: IdParams }>(res);
+    const { columns, rows } = await this.exportResponses.execute(params.id);
+    res.attachment(`survey-${params.id}-responses.csv`).send(toCsv([columns, ...rows]));
   };
 
   create = async (_req: Request, res: Response) => {

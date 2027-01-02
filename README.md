@@ -45,6 +45,10 @@ Each survey has an answer link, `/?survey=<publicId>`, shown as **Open** and **C
 
 Responses are anonymous: they are not linked to a patient, and the audit log records that one was sent but not the answers.
 
+## Exporting responses
+
+**Export CSV** on the Surveys page downloads a survey's responses: one row per response and one column per question that has not been deleted. It uses `GET /api/surveys/:id/export`, which needs sign-in. An answer that a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) is prefixed with `'`.
+
 ## Question analytics
 
 `GET /api/analytics/questions` breaks down the answers to every question that has not been deleted, with totals per category:

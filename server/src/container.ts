@@ -10,6 +10,7 @@ import { QuestionServiceImpl } from "./application/services/question-service.js"
 import { RoleServiceImpl } from "./application/services/role-service.js";
 import { CreateSurvey } from "./application/use-cases/create-survey.js";
 import { DeleteSurvey } from "./application/use-cases/delete-survey.js";
+import { ExportSurveyResponses } from "./application/use-cases/export-survey-responses.js";
 import { GetAverageResponsesPerSurvey } from "./application/use-cases/get-average-responses-per-survey.js";
 import { GetPublicSurvey } from "./application/use-cases/get-public-survey.js";
 import { GetSurvey } from "./application/use-cases/get-survey.js";
@@ -54,6 +55,7 @@ import { SurveyController } from "./presentation/http/controllers/survey-control
 
 export function buildDependencies(): AppDependencies {
   const surveyRepository = new PrismaSurveyRepository(prisma);
+  const responseRepository = new PrismaResponseRepository(prisma);
 
   const surveyController = new SurveyController(
     new ListSurveys(surveyRepository),
@@ -65,11 +67,12 @@ export function buildDependencies(): AppDependencies {
       new PrismaCountRepository(prisma.survey),
       new PrismaCountRepository(prisma.response),
     ),
+    new ExportSurveyResponses(surveyRepository, responseRepository),
   );
 
   const publicSurveyController = new PublicSurveyController(
     new GetPublicSurvey(surveyRepository),
-    new SubmitResponse(surveyRepository, new PrismaResponseRepository(prisma)),
+    new SubmitResponse(surveyRepository, responseRepository),
   );
 
   const customerController = new CrudController(
